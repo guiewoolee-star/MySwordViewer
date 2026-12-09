@@ -2,6 +2,17 @@
 
 Windows용 MySword 모듈(`.mybible`) 뷰어입니다. WebView2로 모듈 내용을 렌더링합니다.
 
+## 다운로드 / 설치
+
+최신 설치 파일은 **[Releases](https://github.com/guiewoolee-star/MySwordViewer/releases)** 페이지에서 받을 수 있습니다.
+
+- **Windows 설치 프로그램**: [MySwordViewer-Setup-3.0.exe](https://github.com/guiewoolee-star/MySwordViewer/releases/download/v3.0.0/MySwordViewer-Setup-3.0.exe) (v3.0.0, 약 56MB)
+- 실행 후 안내에 따라 설치하면 시작 메뉴/바탕 화면 바로가기가 생성됩니다.
+- 설치 프로그램은 자체 포함(self-contained) 빌드이므로 **.NET 런타임 설치가 필요 없습니다**.
+- 요구 사항: Windows 10/11 + WebView2 Runtime (Windows 11 및 최신 Windows 10에는 기본 탑재)
+
+사용 설명서는 저장소의 `manual-*.html` 및 각 언어별 PDF(`MySwordViewer-Manual-*.pdf`, `MySwordViewer-사용설명서.pdf`)를 참조하세요.
+
 ## 지원 형식
 
 `.mybible` 파일은 SQLite 데이터베이스이며, 접두어로 모듈 유형을 구분합니다.
