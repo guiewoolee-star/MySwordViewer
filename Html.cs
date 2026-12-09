@@ -1179,10 +1179,10 @@ public static class Html
                 {
                     sb.Append($"<td class=\"rowact\"><button class=\"editbtn\" data-table=\"{WebUtility.HtmlEncode(table)}\" data-rowid=\"{result.RowIds[ri]}\">{WebUtility.HtmlEncode(Lang.T("h_edit"))}</button>");
                     var tl = table.ToLowerInvariant();
-                    if (tl == "journal")
+                    if (tl == "journal" || tl == "commentary")
                         sb.Append($" <button class=\"insrowbtn ghost\" data-table=\"{WebUtility.HtmlEncode(table)}\" data-after=\"{result.RowIds[ri]}\" " +
                                   $"title=\"{WebUtility.HtmlEncode(Lang.T("h_insBelowTitle"))}\" style=\"font-size:12px;padding:2px 8px\">{WebUtility.HtmlEncode(Lang.T("h_insBelowBtn"))}</button>");
-                    if (tl == "data" || tl == "journal")
+                    if (tl == "data" || tl == "journal" || tl == "commentary")
                         sb.Append($" <button class=\"delrowbtn ghost\" data-table=\"{WebUtility.HtmlEncode(table)}\" data-rowid=\"{result.RowIds[ri]}\" " +
                                   $"title=\"{WebUtility.HtmlEncode(Lang.T("h_delItemTitle"))}\" style=\"font-size:12px;padding:2px 8px\">{WebUtility.HtmlEncode(Lang.T("h_delItemBtn"))}</button>");
                     sb.Append("</td>");

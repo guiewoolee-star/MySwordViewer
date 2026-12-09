@@ -1436,12 +1436,12 @@ public sealed class ModuleReader : IDisposable
         catch (Exception ex) { return ex.Message; }
     }
 
-    /// <summary>Deletes one row by rowid. Allowed for the "data" table and
-    /// the "journal" table (book/journal module entries).</summary>
+    /// <summary>Deletes one row by rowid. Allowed for the "data" table, the
+    /// "journal" table (book/journal entries) and the "commentary" table.</summary>
     public string? DeleteRow(string table, long rowId)
     {
         var tl = table.ToLowerInvariant();
-        if (!(tl == "data" || tl == "journal"))
+        if (!(tl == "data" || tl == "journal" || tl == "commentary"))
             return Lang.T("s_onlyDataRows");
         try
         {
@@ -3118,6 +3118,10 @@ public sealed class ModuleReader : IDisposable
         {
             if (IsLockedCol(table, c.Name) &&
                 !c.Name.Equals("id", StringComparison.OrdinalIgnoreCase)) continue;
+            // INTEGER PRIMARY KEY id columns auto-assign on insert; offering
+            // the field would risk a datatype mismatch on blank input.
+            if (c.Name.Equals("id", StringComparison.OrdinalIgnoreCase) &&
+                c.Type.Contains("INT", StringComparison.OrdinalIgnoreCase)) continue;
             var enc = System.Net.WebUtility.HtmlEncode(c.Name);
             sb.Append("<div class=\"ef\">");
             sb.Append($"<div class=\"efl\">{enc} <span>({System.Net.WebUtility.HtmlEncode(c.Type)})</span></div>");
