@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>MySword Viewer ユーザーズガイド</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Segoe UI","Nirmala UI","Yu Gothic UI",sans-serif;
+         color:#1a1a1a; font-size:10.5pt; line-height:1.75; }
+  h1 { font-size:22pt; border-bottom:3px solid #2b5f8f; padding-bottom:8px; color:#1d3a5f; }
+  h2 { font-size:14pt; color:#1d3a5f; border-left:5px solid #2b5f8f; padding-left:10px; margin-top:26px; }
+  h3 { font-size:11.5pt; color:#333; margin-top:16px; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:9.5pt; }
+  th,td { border:1px solid #999; padding:5px 9px; text-align:left; vertical-align:top; }
+  th { background:#e8eef5; }
+  code { background:#f0f0f0; padding:1px 5px; border-radius:3px; font-size:9.5pt; }
+  .note { background:#fff8e6; border:1px solid #e0c060; border-radius:6px; padding:10px 14px; margin:12px 0; }
+  .warn { background:#fdeeee; border:1px solid #d08080; border-radius:6px; padding:10px 14px; margin:12px 0; }
+  ul,ol { margin:6px 0 6px 4px; padding-left:22px; }
+  li { margin:3px 0; }
+  .small { color:#666; font-size:9pt; }
+</style>
+</head>
+<body>
+
+<h1>MySword Viewer ユーザーズガイド</h1>
+<p class="small">Windows用 MySword モジュール（.mybible）ビューア · WebView ベース · オフライン動作</p>
+
+<h2>1. はじめに</h2>
+<ul>
+  <li><b>ファイル関連付け</b>: 初回起動時にウェルカム画面が表示されます。ツールバーの <b>「関連付け登録(&amp;R)」</b>をクリックすると <code>.mybible</code> ファイルがこのアプリに関連付けられます。その後はエクスプローラーでダブルクリックまたは Enter キーで開けます。</li>
+  <li><b>直接開く</b>: <b>「開く(&amp;O)」</b>ボタン、またはファイルをウィンドウにドラッグ＆ドロップします。</li>
+  <li><b>コマンドライン</b>: <code>MySwordViewer.exe file.mybible</code></li>
+  <li><b>言語</b>: ツールバーの言語ボックスから <b>English (default) · 한국어 · 日本語 · Deutsch · Français · Español · Русский · 简体中文 · 繁體中文</b> を選択できます。初回起動時は Windows の UI 言語を自動検出し、選択内容は次回起動時にも保持されます。作者: Guiewoo Lee, Berlin, Germany · Version 3.0</li>
+</ul>
+
+<h2>2. 対応モジュール形式</h2>
+<table>
+  <tr><th>拡張子</th><th>種類</th><th>表示</th></tr>
+  <tr><td><code>.bbl.mybible</code></td><td>聖書</td><td>書/章/節の読書ビュー＋表ビュー</td></tr>
+  <tr><td><code>.cmt.mybible</code></td><td>注釈（コメント）</td><td>書→章→項目のサイドバー</td></tr>
+  <tr><td><code>.dct.mybible</code></td><td>辞書</td><td>項目一覧＋検索</td></tr>
+  <tr><td><code>.bok.mybible</code></td><td>書籍・デボーション・地図</td><td>ジャーナル項目＋画像</td></tr>
+  <tr><td><code>.jor.mybible</code></td><td>ジャーナル</td><td>項目一覧</td></tr>
+  <tr><td><code>.map.mybible</code></td><td>地図</td><td>テーブルブラウザ</td></tr>
+</table>
+<p class="small">* SQLite 以外のファイルは、可能な場合テキストとして表示されます。</p>
+
+<h2>3. 機能</h2>
+
+<h3>3.1 読書</h3>
+<ul>
+  <li><b>聖書モジュール</b>: 上部で書/章を選択し、◀ ▶ で章を移動します。節番号、ルビ（ふりがな）、原語インターリニア、Strong 番号、形態論/文法情報、相互参照リンクに対応しています。</li>
+  <li><b>リンクは新しいウィンドウで開きます</b>: 本文/注釈/辞書内の聖書参照リンク、Strong 番号リンク、項目リンクをクリックすると<b>新しいウィンドウ</b>で開きます（リンクをたどり続けられます）。外部の <code>http</code>/<code>https</code> リンクは既定のブラウザーで開き、アプリのウィンドウは自動的に最小化されます。</li>
+  <li><b>相対参照リンク</b>: 書名なしの参照 — <code>3:16</code>、<code>3장 16절</code> — は<b>現在表示中の書</b>に従います。<code>16절</code>、<code>:16</code>、<code>V. 16</code> のような節のみの参照は<b>現在の書と章</b>に従ってリンクされます。書/章列を持つ行（注釈・辞書項目など）ではその行の書・章が適用されます。</li>
+  <li><b>インターリニアモジュール</b>（例: 新改訳_インターリニア, 원전분해）: 原文/Strong/ローマ字/訳文/グロス/文法（<code>&lt;E&gt;&lt;small&gt;</code>）がカードとして表示されます。</li>
+  <li><b>ヘブライ語/アラム語</b>: 右から左（RTL）で表示されます。旧約/新約の RTL 設定（詳細の RightToLeftOT/NT）に従います。</li>
+  <li><b>テーマ</b>: ツールバーでダーク / ライト / セピアを選択できます。</li>
+</ul>
+
+<h3>3.2 サイドバーと検索</h3>
+<ul>
+  <li>左サイドバーにはモジュールのテーブル一覧が表示されます。テーブルをクリックすると展開し、項目をクリックするとメインペインに表示されます。</li>
+  <li>書/章ノードとテーブルは<b>折りたたみ/展開</b>できます（三角マーカーをクリック）。</li>
+  <li>各テーブル上部の <b>「表で見る」</b>で行をグリッド表示します。ページ移動には <b>Prev/Next</b> を使用します。</li>
+  <li>検索ボックスに入力すると、全テーブルの項目を検索します（300ms デバウンス）。</li>
+</ul>
+
+<h3>3.3 Strong 番号辞書</h3>
+<ul>
+  <li>テキスト/注釈内の Strong 番号（H1234, G5678）をクリックすると、同じフォルダ内の <code>.dct.mybible</code> 辞書が自動的に検索され、<b>新しい辞書ウィンドウ</b>が表示されます（クリックごとに新しいウィンドウが開きます）。</li>
+  <li>複数の辞書がある場合は選択画面が表示されます。<b>「辞書指定(&amp;D)」</b>で事前に辞書を指定できます（セッション中保持されます）。</li>
+</ul>
+
+<h3>3.4 地図/画像モジュール</h3>
+<ul>
+  <li><code>.bok.mybible</code> の地図モジュール（例: Historischer-Bibelatlas）は <code>journal</code> コンテンツと <code>data</code> テーブル内の画像で構成されます。</li>
+  <li>コンテンツ内の <code>&lt;img src='1.jpg'&gt;</code> 参照は自動的に実際の画像（JPEG/PNG/GIF/BMP/WebP）としてレンダリングされます。</li>
+  <li><code>&lt;a href='file.mp3'&gt;…&lt;/a&gt;</code> のようなリンクが <code>data</code> テーブル内の音声/動画と一致する場合、<b>再生コントロール</b>に変換されます。（リンクは <code>&lt;/a&gt;</code> で閉じる必要があります。）</li>
+  <li><b>対応形式</b>: 画像 JPEG/PNG/GIF/BMP/WebP · 音声 MP3/WAV/OGG/FLAC · 動画 MP4。形式はファイル内容（マジックバイト）から判定されます。</li>
+  <li><b>マッチング</b>: ファイル名は <code>data</code> の <code>id</code> または <code>filename</code> 列と比較されます（パスは無視）。data テーブルのレイアウトに関係なく、すべての BLOB 列がスキャンされます。</li>
+  <li><code>data</code> テーブルの項目をクリックすると、元の画像/音声/動画が再生コントロール付きで表示されます。</li>
+  <li>モジュールに <code>data</code> テーブルがない場合、サイドバーに <b>「+ dataテーブル作成（画像/音声）」</b>リンクが表示されます。クリックすると標準スキーマ（<code>id, description, date, filename, content, thumbnail</code>）が作成されます。</li>
+  <li><b>画像/音声の追加</b>: 表ビューで <b>「+ 行追加」</b>をクリック → <code>id</code>/<code>filename</code> にファイル名（例: <code>intro.mp3</code>）を入力 → <code>content</code> で <b>「ファイルを選択…」</b>からファイルを選択 → 保存。するとコンテンツ内の <code>&lt;a href='intro.mp3'&gt;…&lt;/a&gt;</code> で再生できます。</li>
+</ul>
+
+<h3>3.5 編集モード</h3>
+<ul>
+  <li><b>聖書モジュール</b>: 読書ビュー右上の <b>「編集モード」</b>ボタン → サイドバーに書/章/節ツリーが表示 → 節をクリック → 「編集」→ 元のソース（GBF タグ付き）が編集可能なテキストになります。その後 <b>「保存」</b>/<b>「キャンセル」</b>で確定します。</li>
+  <li><b>その他のモジュール</b>: テーブルを展開するか「表で見る」→ 各行の <b>「編集」</b> → その行がインラインのテキスト編集に切り替わります。</li>
+  <li>編集フォームでは各列がテキストエリアになり、<b>NULL チェックボックス</b>で NULL を保存できます。</li>
+  <li><b>BLOB（画像/音声）編集</b>: BLOB 列は <b>「ファイルを選択…」</b>でファイル全体を置き換えるか、<b>「クリア」</b>で NULL に設定します。ファイルは DB に base64 エンコードで保存されます。</li>
+  <li><b>行の追加</b>: 表ビューのヘッダーにある <b>「+ 行追加」</b> → 空のフォームに入力して保存すると新しい行が INSERT されます。<code>data</code> テーブルへの画像/音声項目の追加に使用します。</li>
+  <li><b>ジャーナル項目の挿入/削除</b>: <code>journal</code> テーブルの表ビューでも行の追加/挿入/削除が可能です。各行の <b>「下に挿入」</b>はその行のすぐ下に、ヘッダーの <b>「+ 行追加」</b>はリストの<b>末尾</b>に追加します（後続行は自動的にずれます）。各行の <b>「項目削除」</b>で個別削除もできます。<code>journal</code> の <code>id</code> 列は編集可能です。</li>
+  <li><b>本文エディタのサイズ</b>: 編集フォームで本文列 — <code>journal.content</code>、<code>commentary.data</code>、<code>dictionary.data</code> — には大きな入力欄（高さ 680px、フォント 16pt）が表示されます。聖書の <code>Scripture</code> 列はその半分のサイズです。</li>
+  <li><b>data テーブルの削除</b>: サイドバーの <code>data</code> 項目にある <b>「dataテーブル削除」</b>リンクでテーブル全体を削除できます。表ビューの各行には単一項目用の <b>「項目削除」</b>があります。どちらも確認が必要で、<code>data</code> と <code>journal</code> テーブルに適用されます。</li>
+  <li><b>辞書の並べ替え</b>: <code>word</code> と <code>relativeorder</code> 列を持つテーブル（辞書）には、表ビューのヘッダーに <b>「並べ替え」</b>ボタンが表示されます。確認後、以下のルールで項目が並べ替えられ、<code>relativeorder</code> が再割り当てされます（初回実行時に <code>.bak</code> バックアップが作成されます）。
+    <ul>
+      <li>通常の単語: アルファベット順（大文字小文字を区別しない）→ 純粋な数字: 数値順</li>
+      <li>Strong 番号の項目は末尾にグループ化: H ブロック → G ブロック、内部は数値順（<code>G9 → G10</code>）。<code>G1061a</code> のような接尾辞バリアントは元の番号の隣に配置されます。</li>
+      <li>各行の他の列（<code>data</code> など）は行と一緒に移動するため、内容はそのまま保持されます。</li>
+      <li>注意: 配布されている <code>.dct</code> ファイルの一部（<code>strong-kr</code>、<code>한자사전</code> など）は破損した 0 バイトファイルで、この機能を使用できません。動作する例: <code>HebGrkKo.dct.mybible</code>、<code>HebGrkEn.dct.mybible</code>。</li>
+    </ul>
+  </li>
+  <li><b>聖書/注釈の並べ替え</b>: 聖書モジュールの <code>Bible</code> テーブルと注釈モジュールの <code>commentary</code> テーブルには、表ビューのヘッダーに <b>「並べ替え」</b>ボタンが表示されます（ツールチップ: 「書/章/節順に並べ替え」）。
+    <ul>
+      <li>聖書は <code>Book → Chapter → Verse</code> で数値順に、注釈は <code>book → chapter → fromverse → toverse</code> で並べ替えられます。文字列ではなく数値順のため、「章 2 が章 10 より前」のような問題は起きません。</li>
+      <li>テーブルは物理的に再構築されるため、表ビュー・サイドバー・検索のすべてが新しい順序に従います。元のスキーマとインデックスは復元されます。注釈の <code>id</code> 値は並べ替え順で 1 から再割り当てされます。</li>
+      <li><b>既に並べ替え済み</b>の聖書/注釈では、ボタンを押すと「すでに書/章/節順に並んでいます。追加の並べ替えは不要です。」と表示され、ファイルは変更されません。</li>
+      <li>初回実行時に <code>.bak</code> バックアップが作成されます。キー値自体は変わらず、行の順序のみが移動します。</li>
+    </ul>
+  </li>
+  <li><b>参照の同期（注釈）</b>: <code>commentary</code> テーブルの表ビューのヘッダーに <b>「参照同期」</b>ボタンが表示されます。
+    <ul>
+      <li>各項目の <code>data</code> の先頭 4 行にある聖書参照が検出され、<code>book/chapter/fromverse/toverse</code> がその参照に合わせて更新されます。</li>
+      <li>対応表記: 韓国語（<code>창 1:1</code>）、英語（<code>Gen_1:1</code>、<code>Gen 1:1 to Gen 2:3</code>）、日本語（<code>創世記1章1節</code>、<code>1章1節から3章5節</code>）、中国語簡体字/繁体字（<code>创1:1</code>、<code>創世記1:1</code>）、ヨーロッパ言語 — ドイツ語（<code>1Mose 1,1</code>）、フランス語（<code>Genèse 1.1</code>）、スペイン語/イタリア語/ポルトガル語/オランダ語（<code>Génesis 1:1</code> など）、ロシア語キリル文字（<code>Бытие 1:1</code>、<code>Ин 3:16</code>）、および書名なしの <code>1:1-31</code>（その行の書を使用）。章/節の区切り記号には <code>:</code> <code>.</code> <code>,</code> <code>：</code> および <code>1章1節</code> 形式が含まれます。</li>
+      <li>章をまたぐ参照は章ごとに行が分割され、同じ <code>data</code> が各行にコピーされます。中間の章は from=1、to=その章の最終節。最終章は参照の終了節を使用します。最終節の数は同じフォルダに <code>.bbl</code> 聖書があればそれから、なければ内蔵の標準数から取得されます。</li>
+      <li>章ごとに同一の <code>data</code> を格納するモジュール（例: Meyer）は分割されず、各行にはその章の参照部分のみが設定されます。</li>
+      <li>初回実行時に <code>.bak</code> バックアップが作成されます。その後、「更新/分割/スキップ」の件数が通知に表示されます。</li>
+    </ul>
+  </li>
+  <li><b>イエスの言葉タグ（FR）挿入</b>: すべての聖書モジュールの編集モードサイドバーに赤い <b>「예수님 말씀 태그 삽입」</b>（イエスの言葉タグ挿入）リンクが表示されます。クリックすると確認ダイアログが表示され、確認すると新約（40–66巻）の全節をスキャンしてイエスの言葉を検出し、<code>&lt;FR&gt;…&lt;/FR&gt;</code> タグを挿入します。初回実行時に <code>.bak</code> バックアップが自動作成されます。
+    <ul>
+      <li><b>引用符による発話検出</b>: 言語ごとの引用符規約をすべてサポートします — 韓国語/英語 <code>"…"</code>、ドイツ語 <code>„…“</code>/<code>„…”</code>、フランス語・ロシア語 <code>«…»</code>、日本語 <code>「…」</code>。タグが混在する本文でも、タグを除いたテキストを基準に検出して元の位置に正確に挿入します。</li>
+      <li><b>韓国語の発話表現</b>: 引用符のない改訂個訳（개역개정）などは <code>예수께서 … 이르시되/가라사대/말씀하시되</code> 形式と <code>하시니라/하시니/하시더라/이르시니라/말씀하시니라</code> の終結語尾を認識します。主語と発話動詞の間に述語が挟まっていても認識します。</li>
+      <li><b>旧約体・次の節に続く言葉</b>: KJV のような古い翻訳には引用符がないため、<code>Jesus/Iesus … saith/said/saying/spake/answereth/prayed</code>、<code>he said/saith</code>、<code>Verily I say</code>、<code>pray yee</code> などの発話パターンで検出します。発話が節の終わりで閉じない場合は次の節に続くと判断し、連続する節をまとめて囲みます（最大25節）。ただし叙述の信号（言語別）が現れたら中断します。例：KJV マ 6:9–15 主の祈り、ルター訳 マ 28:18–20 大宣教命令。</li>
+      <li><b>すでにタグがある節はスキップします。</b> 完了後に「N個の節、M個の区間」という結果通知が表示されます。</li>
+      <li><b>手動指定</b>: 編集モードで Bible 行（節）ページの <b>「예수님 말씀」</b>（イエスの言葉）ボタンを押すと、その節全体が <code>&lt;FR&gt;…&lt;/FR&gt;</code> で囲まれます（すでにある場合は通知）。自動検出されない節を補完するときに使用します。</li>
+      <li>自動検出は言語別ヒューリスティックのため、誤検出/見落としがあり得ます。弟子やパリサイ人など他人の言葉や叙述文が含まれることがあるので、結果を確認し、節単位のボタンで個別に修正してください。</li>
+      <li><code>&lt;FR&gt;</code> タグはアプリで <b>赤色</b>で表示されます（既存の MySword スタイル）。</li>
+    </ul>
+  </li>
+  <li><b>単語の置き換え（韓国語聖書専用）</b>: 韓国語聖書モジュールでのみ編集モードサイドバーに表示されます。
+    <ul>
+      <li><b>表示用置換</b>: チェックボックス2つ — <b><code>여호와</code>↔<code>야훼</code>（旧約）</b>と <b><code>세례</code>↔<code>침례</code>（新約）</b>をそれぞれオン/オフできます。読書画面ではなく編集モードでオンにすると、以降に表示される本文に一時的に適用され、ファイル自体は変更されません。設定は保存され、再起動後も維持されます。</li>
+      <li><b>全体適用</b>: サイドバーの <b>「성경 전체에 바꾸기 적용」</b>（聖書全体への置き換え適用）リンクを押すと、確認ダイアログには <b>チェックした項目のみ</b>表示されます。両方チェックすれば旧約+新約のすべて、1つだけならその範囲のみ適用され、両方未チェックなら警告ダイアログに <b>キャンセルボタンのみ</b>表示されて適用できません。</li>
+      <li>確認後、すべての <code>Bible</code> テーブルの全節が永続的に UPDATE されます（初回実行時に <code>.bak</code> バックアップ）。完了後に「N個の節を更新、M個の単語を置換」という通知が表示されます。</li>
+      <li><b>脚注ルール</b>: 本文の単語と脚注が反対の表記を指す場合（例：本文 <code>세례</code> + 脚注 <code>혹은 침례</code>/<code>헬. 침례</code>）、脚注は <b>置換前の本文単語</b>に合わせます — 本文が <code>침례</code> に変われば脚注は <code>혹은 세례</code> になります。<code>&lt;RF q=①&gt;…&lt;Rf&gt;</code> タグ内の脚注と <code>(혹은 침례)</code> のようなインライン括弧脚注の両方に適用されます。</li>
+    </ul>
+  </li>
+  <li><b>コンテンツ内テーブルエディタ</b>: 各モジュールのコンテンツ HTML 列にのみ <b>「表の挿入/編集」</b>ボタンが表示されます。
+    <ul>
+      <li>書籍/ジャーナル/地図: <code>journal.content</code> · 注釈: <code>commentary.data</code> · 辞書: <code>dictionary.data</code> · 聖書: <code>Bible.Scripture</code></li>
+      <li>クリックするとテーブルエディタが開きます。セルをクリックして内容を入力（HTML タグ可）し、<b>＋ 行/－ 行/＋ 列/－ 列</b>でサイズを調整してから <b>「挿入」</b>でカーソル位置にテーブルが挿入されます。</li>
+      <li>既存の <code>&lt;table&gt;</code&gt; 内にカーソルを置いてボタンをクリックすると、そのテーブルが読み込まれます。<b>「置換」</b>はそのテーブルのみを更新します。</li>
+      <li>結果はモジュールコンテンツ内の通常の HTML テーブルです — DB のテーブルとは無関係です。</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>3.6 印刷</h3>
+<ul>
+  <li><b>「印刷(&amp;P)」</b>または <b>Ctrl+P</b> → ドキュメントを大きく表示する <b>印刷プレビューウィンドウ</b>が開きます。</li>
+  <li>プレビューで <b>フォント</b>（Malgun Gothic/Gulim/Dotum/Batang/Gungsuh/serif/sans-serif）と <b>サイズ</b>（10–20pt）を選択できます。選択は実際の印刷にも適用されます。設定は自動保存されます。</li>
+  <li>実際の印刷ダイアログを開くのはプレビューウィンドウの <b>「印刷」</b>ボタンのみです。ウィンドウを閉じるとプレビューが閉じます。</li>
+</ul>
+
+<h2>4. 編集上の注意</h2>
+<div class="warn">
+<b>編集内容は元の .mybible ファイルに直接保存されます。</b>保存前に自動バックアップが作成されますが、重要なモジュールは手動でもコピーを保管してください。
+</div>
+<ul>
+  <li><b>自動バックアップ</b>: モジュールごとの初回保存時に、同じフォルダに <code>ファイル名.mybible.bak</code> が作成されます。その後の保存では上書きされません。</li>
+  <li><b>読み取り専用列</b>: 以下の列は編集できません（構造保護）。
+    <ul>
+      <li>すべてのテーブル: <code>rowid</code> 系列（<code>_rowid_</code>、<code>oid</code> を含む）</li>
+      <li><code>journal</code> 以外のすべてのテーブル: <code>id</code>（新規行追加時は <code>id</code> を編集可能 — 既存の識別子を保護するため。<code>journal</code> の既存行の <code>id</code> も編集可能です）</li>
+      <li>聖書 <code>Bible</code> テーブル: <code>Book</code>、<code>Chapter</code>、<code>Verse</code></li>
+      <li><code>relativeorder</code> はすべてのテーブルで編集可能です。</li>
+    </ul>
+  </li>
+  <li><b>ファイルの読み取り専用属性</b>: モジュールファイルに Windows の読み取り専用属性がある場合、保存時に自動的に解除されます。</li>
+  <li><b>聖書本文の編集</b>: <code>Scripture</code> 列は生の GBF タグを格納しています。プレーンテキストのみを入力すると書式（太字、ルビ）が失われる可能性があります。編集時は元のタグを保持してください。</li>
+  <li><b>型変換</b>: INT/REAL 列には数値のみを入力してください。非数値の入力はテキストとして保存され、型を破損させる可能性があります。</li>
+  <li><b>BLOB</b>: 画像/音声 BLOB はテキスト編集できません — 「ファイルを選択…」でファイル全体を置き換えてください。対応: JPEG/PNG/GIF/BMP/WebP、MP3/WAV/OGG/FLAC/MP4 など。大きなファイルは DB を肥大化させるため注意してください。</li>
+  <li><b>data テーブル参照</b>: コンテンツ内の <code>&lt;img src&gt;</code>/<code>&lt;a href&gt;</code> は、表示するには <code>data</code> の <code>id</code> または <code>filename</code> と一致する必要があります。ファイル名を変更する場合はコンテンツ側の参照も更新してください。</li>
+  <li><b>ジャーナル FTS</b>: <code>journal.content</code> を編集すると <code>journalFTS</code> 検索インデックスが自動的に再構築されます。</li>
+  <li><b>モジュールの互換性</b>: 編集中は MySword 本体で同じファイルを開いたままにしないでください — 保存は直接の SQLite UPDATE であり、MySword のキャッシュと競合する可能性があります。</li>
+</ul>
+
+<h2>5. トラブルシューティング</h2>
+<table>
+  <tr><th>症状</th><th>確認事項</th></tr>
+  <tr><td>「WebView2 画面を初期化できません」/「Dll was not found」</td><td>これは通常、WebView2 Runtime の問題ではなくアプリファイルの欠落が原因です。<b>最新のセットアップファイルで再インストール</b>してください。解決しない場合は、ウイルス対策ソフトが一時フォルダーでの展開をブロックしていないか確認してください。（旧インストーラーにはプログラム DLL が含まれていませんでした。）</td></tr>
+  <tr><td>ファイルが開けない</td><td>SQLite 以外のファイルはテキストビューアに表示されます。拡張子が <code>.mybible</code> であることを確認してください。</td></tr>
+  <tr><td>Strong 番号で辞書が表示されない</td><td>同じフォルダに <code>.dct.mybible</code> が存在するか、<code>「辞書指定(&amp;D)」</code>で辞書が選択されているか確認してください。</td></tr>
+  <tr><td>地図/画像が表示されない</td><td>モジュールの <code>data</code> テーブルに画像 BLOB が含まれているか確認してください。対応は PNG/JPEG/GIF/BMP/WebP のみです。</td></tr>
+</table>
+
+<h2>6. その他</h2>
+<ul>
+  <li>テーマの選択、Strong 辞書の選択、印刷フォント/サイズは再起動後も保持されます。</li>
+  <li>すべてローカルで動作し、インターネット接続は不要です。</li>
+  <li>ファイル関連付けは現在のユーザーのみに適用され（HKCU）、管理者権限は不要です。</li>
+</ul>
+
+<p class="small" style="margin-top:30px;border-top:1px solid #ccc;padding-top:8px">
+MySword Viewer ユーザーズガイド
+</p>
+
+</body>
+</html>

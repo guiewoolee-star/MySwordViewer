@@ -1,0 +1,1343 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace MySwordViewer;
+
+/// <summary>
+/// Auto-detects Bible verse references in module text and turns them into
+/// clickable links (a.rx / data-ref), and parses reference strings back into
+/// book/chapter/verse for navigation. Supports the numeric MySword form
+/// (43.3.16), text forms (John 3:16, 요 3:16, 创世记 1:1, 1Joh 3:16 …) in
+/// many languages, plus 장/절 and 章/節 notations.
+/// </summary>
+public static class RefLinker
+{
+    // ---------------- Book alias table ----------------
+
+    private static readonly Dictionary<string, int> Aliases = new(StringComparer.OrdinalIgnoreCase);
+
+    private static void A(int book, params string[] aliases)
+    {
+        foreach (var a in aliases)
+            if (a.Length > 0 && !Aliases.ContainsKey(a)) Aliases[a] = book;
+    }
+
+    private static bool _aliasesInit;
+    private static void InitAliases()
+    {
+        if (_aliasesInit) return;
+        _aliasesInit = true;
+        // ---- English (full names + common abbreviations) ----
+        A(1, "Genesis", "Gen", "Ge", "Gn");
+        A(2, "Exodus", "Exod", "Exo", "Ex");
+        A(3, "Leviticus", "Lev", "Lv", "Le");
+        A(4, "Numbers", "Num", "Nm", "Numb", "Nu");
+        A(5, "Deuteronomy", "Deut", "Deu", "Dt", "De");
+        A(6, "Joshua", "Josh", "Jos", "Jsh");
+        A(7, "Judges", "Judg", "Jdg", "Jgs", "Jud");
+        A(8, "Ruth", "Rut", "Ru");
+        A(9, "1 Samuel", "1Sam", "1Sm", "1Sa");
+        A(10, "2 Samuel", "2Sam", "2Sm", "2Sa");
+        A(11, "1 Kings", "1Kgs", "1Ki", "1Kg", "1 Kings.");
+        A(12, "2 Kings", "2Kgs", "2Ki", "2Kg");
+        A(13, "1 Chronicles", "1Chr", "1Ch");
+        A(14, "2 Chronicles", "2Chr", "2Ch");
+        A(15, "Ezra", "Ezr", "Esdras");
+        A(16, "Nehemiah", "Neh", "Ne");
+        A(17, "Esther", "Esth", "Est", "Et");
+        A(18, "Job", "Jb");
+        A(19, "Psalms", "Psalm", "Psa", "Ps", "Pss", "Ps.");
+        A(20, "Proverbs", "Prov", "Pr", "Proverbs.");
+        A(21, "Ecclesiastes", "Eccl", "Ecc", "Qoheleth");
+        A(22, "Song of Solomon", "Song of Songs", "Canticles", "Song", "Sos", "Sng", "Ct", "Canticum");
+        A(23, "Isaiah", "Isa", "Is", "Is.");
+        A(24, "Jeremiah", "Jer", "Jr", "Jer.");
+        A(25, "Lamentations", "Lam", "Lm", "La");
+        A(26, "Ezekiel", "Ezek", "Ezk", "Ez");
+        A(27, "Daniel", "Dan", "Dn", "Da");
+        A(28, "Hosea", "Hos", "Ho");
+        A(29, "Joel", "Jl", "Joe");
+        A(30, "Amos", "Am");
+        A(31, "Obadiah", "Obad", "Ob", "Obd");
+        A(32, "Jonah", "Jonah", "Jnh", "Jon");
+        A(33, "Micah", "Mic", "Mi");
+        A(34, "Nahum", "Nah", "Na");
+        A(35, "Habakkuk", "Hab", "Hb");
+        A(36, "Zephaniah", "Zeph", "Zep", "Zp");
+        A(37, "Haggai", "Hag", "Hg");
+        A(38, "Zechariah", "Zech", "Zec", "Zch", "Zech.");
+        A(39, "Malachi", "Mal", "Ml");
+        A(40, "Matthew", "Matt", "Matthew", "Mt", "Mt.");
+        A(41, "Mark", "Mark", "Mk", "Mk.", "Mrk", "Mr");
+        A(42, "Luke", "Luke", "Lk", "Lk.", "Lu");
+        A(43, "John", "John", "Jn", "Jhn", "Joh");
+        A(44, "Acts", "Acts", "Act", "Ac");
+        A(45, "Romans", "Rom", "Rm", "Ro");
+        A(46, "1 Corinthians", "1Cor", "1Co", "1Cor.");
+        A(47, "2 Corinthians", "2Cor", "2Co");
+        A(48, "Galatians", "Gal", "Ga");
+        A(49, "Ephesians", "Eph", "Ep");
+        A(50, "Philippians", "Phil", "Php", "Pp", "Phil.");
+        A(51, "Colossians", "Col", "Ko");
+        A(52, "1 Thessalonians", "1Thess", "1Th", "1Thess.");
+        A(53, "2 Thessalonians", "2Thess", "2Th");
+        A(54, "1 Timothy", "1Tim", "1Ti", "1Tm");
+        A(55, "2 Timothy", "2Tim", "2Ti", "2Tm");
+        A(56, "Titus", "Titus", "Tit", "Tit.");
+        A(57, "Philemon", "Phlm", "Phm", "Philem", "Philem.");
+        A(58, "Hebrews", "Heb", "He");
+        A(59, "James", "James", "Jas", "Jm");
+        A(60, "1 Peter", "1Peter", "1Pet", "1Pe", "1Pt", "1Ptr");
+        A(61, "2 Peter", "2Peter", "2Pet", "2Pe", "2Pt", "2Ptr");
+        A(62, "1 John", "1John", "1Jn", "1Jo", "1Jhn");
+        A(63, "2 John", "2John", "2Jn", "2Jo", "2Jhn");
+        A(64, "3 John", "3John", "3Jn", "3Jo", "3Jhn");
+        A(65, "Jude", "Jude", "Jud");
+        A(66, "Revelation", "Revelation", "Rev", "Re", "Rv", "Apocalypse", "Apoc", "Ap.");
+
+        // ---- Korean ----
+        A(1, "창세기", "창세기서", "창");
+        A(2, "출애굽기", "출애굽기서", "출");
+        A(3, "레위기", "레위기서", "레");
+        A(4, "민수기", "민수기서", "민");
+        A(5, "신명기", "신명기서", "신");
+        A(6, "여호수아기", "여호수아", "수");
+        A(7, "사사기", "사사기서", "판");
+        A(8, "룻기", "룻기서", "룻");
+        A(9, "사무엘상", "사무엘상서", "삼상");
+        A(10, "사무엘하", "사무엘하서", "삼하");
+        A(11, "열왕기상", "열왕기상서", "왕상");
+        A(12, "열왕기하", "열왕기하서", "왕하");
+        A(13, "역대상", "역대상서", "대상");
+        A(14, "역대하", "역대하서", "대하");
+        A(15, "에스라기", "에스라", "스라");
+        A(16, "느헤미야기", "느헤미야", "느");
+        A(17, "에스더기", "에스더");
+        A(18, "욥기", "욥기서", "욥");
+        A(19, "시편", "시편서", "시");
+        A(20, "잠언", "잠언서", "잠");
+        A(21, "전도서", "전도서서", "전");
+        A(22, "솔로몬의노래", "아가", "아가서", "송");
+        A(23, "이사야서", "이사야", "사");
+        A(24, "예레미야서", "예레미야", "렘");
+        A(25, "예레미야애가", "애가", "애가서");
+        A(26, "에스겔서", "에스겔", "겔");
+        A(27, "다니엘서", "다니엘", "단");
+        A(28, "호세아서", "호세아", "호");
+        A(29, "요엘서", "요엘");
+        A(30, "아모스서", "아모스");
+        A(31, "오바댜서", "오바댜");
+        A(32, "요나서", "요나");
+        A(33, "미가서", "미가");
+        A(34, "나훔서", "나훔");
+        A(35, "하박국서", "하박국");
+        A(36, "스바냐서", "스바냐");
+        A(37, "학개서", "학개");
+        A(38, "스가랴서", "스가랴");
+        A(39, "말라기서", "말라기");
+        A(40, "마태복음", "마태복음서", "마태", "마");
+        A(41, "마가복음", "마가복음서", "마가", "막");
+        A(42, "누가복음", "누가복음서", "누가", "눅");
+        A(43, "요한복음", "요한복음서", "요한복음", "요한", "요");
+        A(44, "사도행전", "사도행전서", "행전", "행");
+        A(45, "로마서", "로마", "롬");
+        A(46, "고린도전서", "고린도전서서", "고전");
+        A(47, "고린도후서", "고린도후서서", "고후");
+        A(48, "갈라디아서", "갈라디아", "갈");
+        A(49, "에베소서", "에베소", "엡");
+        A(50, "빌립보서", "빌립보", "빌");
+        A(51, "골로새서", "골로새", "골");
+        A(52, "데살로니가전서", "데살로니가전서서", "살전");
+        A(53, "데살로니가후서", "데살로니가후서서", "살후");
+        A(54, "디모데전서", "디모데전서서", "딤전");
+        A(55, "디모데후서", "디모데후서서", "딤후");
+        A(56, "디도서", "디도", "딛");
+        A(57, "빌레몬서", "빌레몬", "몬");
+        A(58, "히브리서", "히브리", "히");
+        A(59, "야고보서", "야고보", "약");
+        A(60, "베드로전서", "베드로전서서", "벧전");
+        A(61, "베드로후서", "베드로후서서", "벧후");
+        A(62, "요한일서", "요한일서서", "요일");
+        A(63, "요한이서", "요한이서서", "요이");
+        A(64, "요한삼서", "요한삼서서", "요삼");
+        A(65, "유다서", "유다");
+        A(66, "요한계시록", "요한계시록서", "계시록", "계");
+
+        // ---- Japanese ----
+        A(1, "創世記");
+        A(2, "出エジプト記", "出エジプト");
+        A(3, "レビ記");
+        A(4, "民数記");
+        A(5, "申命記");
+        A(6, "ヨシュア記", "ヨシュア");
+        A(7, "士師記", "士師");
+        A(8, "ルツ記", "ルツ");
+        A(9, "サムエル記上", "サムエル記上", "サムエル上", "サムエル記", "サムエル");
+        A(10, "サムエル記下", "サムエル記下", "サムエル下");
+        A(11, "列王記上", "列王記上", "列王記", "列王");
+        A(12, "列王記下", "列王記下");
+        A(13, "歴代誌上", "歴代誌上", "歴代誌", "歴代");
+        A(14, "歴代誌下", "歴代誌下");
+        A(15, "エズラ記", "エズラ");
+        A(16, "ネヘミヤ記", "ネヘミヤ");
+        A(17, "エステル記", "エステル");
+        A(18, "ヨブ記", "ヨブ");
+        A(19, "詩篇", "詩篇");
+        A(20, "箴言", "箴言");
+        A(21, "伝道者の書", "伝道者");
+        A(22, "雅歌", "雅歌");
+        A(23, "イザヤ書", "イザヤ");
+        A(24, "エレミヤ書", "エレミヤ");
+        A(25, "哀歌", "哀歌");
+        A(26, "エゼキエル書", "エゼキエル");
+        A(27, "ダニエル書", "ダニエル");
+        A(28, "ホセア書", "ホセア");
+        A(29, "ヨエル書", "ヨエル");
+        A(30, "アモス書", "アモス");
+        A(31, "オバデヤ書", "オバデヤ");
+        A(32, "ヨナ書", "ヨナ");
+        A(33, "ミカ書", "ミカ");
+        A(34, "ナホム書", "ナホム");
+        A(35, "ハバクク書", "ハバクク");
+        A(36, "ゼパニヤ書", "ゼパニヤ");
+        A(37, "ハガイ書", "ハガイ");
+        A(38, "ゼカリヤ書", "ゼカリヤ");
+        A(39, "マラキ書", "マラキ");
+        A(40, "マタイによる福音書", "マタイ福音書", "マタイの福音書", "マタイ", "マタイ福音");
+        A(41, "マルコによる福音書", "マルコ福音書", "マルコの福音書", "マルコ", "マルコ福音");
+        A(42, "ルカによる福音書", "ルカ福音書", "ルカの福音書", "ルカ", "ルカ福音");
+        A(43, "ヨハネによる福音書", "ヨハネ福音書", "ヨハネの福音書", "ヨハネ", "ヨハネ福音");
+        A(44, "使徒行伝", "使徒行伝書", "使徒行");
+        A(45, "ローマ人への手紙", "ローマ人の手紙", "ローマ人への手紙", "ローマ人", "ローマ書", "ローマ");
+        A(46, "コリント人への手紙第一", "コリント人への手紙一", "コリント人への手紙", "コリント人", "コリント第一", "コリント人の手紙");
+        A(47, "コリント人への手紙第二", "コリント人への手紙二", "コリント第二");
+        A(48, "ガラテヤ人への手紙", "ガラテヤ人の手紙", "ガラテヤ人", "ガラテヤ", "ガラテヤ書");
+        A(49, "エペソ人への手紙", "エペソ人の手紙", "エペソ人", "エペソ", "エペソ書");
+        A(50, "ピリピ人への手紙", "ピリピ人の手紙", "ピリピ人", "ピリピ", "ピリピ書");
+        A(51, "コロサイ人への手紙", "コロサイ人の手紙", "コロサイ人", "コロサイ", "コロサイ書");
+        A(52, "テサロニケ人への手紙第一", "テサロニケ人への手紙一", "テサロニケ人", "テサロニケ第一", "テサロニケ");
+        A(53, "テサロニケ人への手紙第二", "テサロニケ人への手紙二", "テサロニケ第二");
+        A(54, "テモテへの手紙第一", "テモテへの手紙一", "テモテ人への手紙", "テモテ第一", "テモテ");
+        A(55, "テモテへの手紙第二", "テモテへの手紙二", "テモテ第二");
+        A(56, "テトスへの手紙", "テトスの手紙", "テトス");
+        A(57, "ピレモンへの手紙", "ピレモンの手紙", "ピレモン");
+        A(58, "ヘブル人への手紙", "ヘブル人の手紙", "ヘブル人", "ヘブル", "ヘブライ");
+        A(59, "ヤコブの手紙", "ヤコブの手紙", "ヤコブ");
+        A(60, "ペテロの手紙第一", "ペテロの手紙一", "ペテロの手紙", "ペテロ第一", "ペテロ");
+        A(61, "ペテロの手紙第二", "ペテロの手紙二", "ペテロ第二");
+        A(62, "ヨハネの手紙第一", "ヨハネの手紙一", "ヨハネの手紙", "ヨハネ第一");
+        A(63, "ヨハネの手紙第二", "ヨハネの手紙二", "ヨハネ第二");
+        A(64, "ヨハネの手紙第三", "ヨハネの手紙三", "ヨハネ第三");
+        A(65, "ユダの手紙", "ユダの手紙", "ユダ");
+        A(66, "ヨハネの黙示録", "黙示録", "ヨハネ黙示録", "黙示");
+
+        // ---- Chinese (simplified + traditional full names) ----
+        A(1, "创世记", "創世記", "创", "創");
+        A(2, "出埃及记", "出埃及記", "出");
+        A(3, "利未记", "利未記", "利");
+        A(4, "民数记", "民數記", "民");
+        A(5, "申命记", "申命記", "申");
+        A(6, "约书亚记", "約書亞記", "书亚", "書亞");
+        A(7, "士师记", "士師記", "士师", "士師");
+        A(8, "路得记", "路得記", "路得");
+        A(9, "撒母耳记上", "撒母耳記上", "撒上", "撒母耳上");
+        A(10, "撒母耳记下", "撒母耳記下", "撒下", "撒母耳下");
+        A(11, "列王纪上", "列王紀上", "王上", "列王上");
+        A(12, "列王纪下", "列王紀下", "王下", "列王下");
+        A(13, "历代志上", "歷代誌上", "代上", "历代上", "歷代上");
+        A(14, "历代志下", "歷代誌下", "代下", "历代下", "歷代下");
+        A(15, "以斯拉记", "以斯拉記", "拉斯");
+        A(16, "尼希米记", "尼希米記", "尼希");
+        A(17, "以斯帖记", "以斯帖記", "斯帖");
+        A(18, "约伯记", "約伯記", "约伯", "約伯");
+        A(19, "诗篇", "詩篇", "诗篇");
+        A(20, "箴言", "箴言");
+        A(21, "传道书", "傳道書", "传道", "傳道");
+        A(22, "雅歌", "雅歌", "雅歌");
+        A(23, "以赛亚书", "以賽亞書", "赛亚", "賽亞", "以赛", "以賽");
+        A(24, "耶利米书", "耶利米書", "耶利米");
+        A(25, "耶利米哀歌", "耶利米哀歌", "哀歌");
+        A(26, "以西结书", "以西結書", "西结", "西結");
+        A(27, "但以理书", "但以理書", "但以理");
+        A(28, "何西阿书", "何西阿書", "何西阿");
+        A(29, "约珥书", "約珥書", "珥");
+        A(30, "阿摩司书", "阿摩司書", "阿摩司");
+        A(31, "俄巴底亚书", "俄巴底亞書", "俄巴底亚", "俄巴底亞");
+        A(32, "约拿书", "約拿書", "约拿", "約拿");
+        A(33, "弥迦书", "彌迦書", "弥迦", "彌迦");
+        A(34, "那鸿书", "那鴻書", "那鸿", "那鴻");
+        A(35, "哈巴谷书", "哈巴谷書", "哈巴谷");
+        A(36, "西番雅书", "西番雅書", "西番雅");
+        A(37, "哈该书", "哈該書", "哈该", "哈該");
+        A(38, "撒迦利亚书", "撒迦利亞書", "撒迦利亚", "撒迦利亞");
+        A(39, "玛拉基书", "瑪拉基書", "玛拉基", "瑪拉基");
+        A(40, "马太福音", "馬太福音", "马太", "馬太", "太");
+        A(41, "马可福音", "馬可福音", "马可", "馬可", "可");
+        A(42, "路加福音", "路加福音", "路加", "路");
+        A(43, "约翰福音", "約翰福音", "约翰", "約翰", "约", "約");
+        A(44, "使徒行传", "使徒行傳", "使徒行", "徒");
+        A(45, "罗马书", "羅馬書", "罗马", "羅馬", "罗", "羅");
+        A(46, "哥林多前书", "哥林多前書", "林前");
+        A(47, "哥林多后书", "哥林多後書", "林后");
+        A(48, "加拉太书", "加拉太書", "加拉太", "加");
+        A(49, "以弗所书", "以弗所書", "以弗所", "弗");
+        A(50, "腓立比书", "腓立比書", "腓立比", "腓");
+        A(51, "歌罗西书", "歌羅西書", "歌罗西", "歌羅西", "西");
+        A(52, "帖撒罗尼迦前书", "帖撒羅尼迦前書", "帖前");
+        A(53, "帖撒罗尼迦后书", "帖撒羅尼迦後書", "帖后");
+        A(54, "提摩太前书", "提摩太前書", "提前");
+        A(55, "提摩太后书", "提摩太後書", "提后");
+        A(56, "提多书", "提多書", "提多");
+        A(57, "腓利门书", "腓利門書", "腓门", "腓門", "门", "門");
+        A(58, "希伯来书", "希伯來書", "希伯来", "希伯來", "希", "來");
+        A(59, "雅各书", "雅各書", "雅各", "雅");
+        A(60, "彼得前书", "彼得前書", "彼得前", "彼前");
+        A(61, "彼得后书", "彼得後書", "彼得后", "彼得後", "彼后");
+        A(62, "约翰一书", "約翰一書", "约一", "約一", "约翰一", "約翰一");
+        A(63, "约翰二书", "約翰二書", "约二", "約二", "约翰二", "約翰二");
+        A(64, "约翰三书", "約翰三書", "约三", "約三", "约翰三", "約翰三");
+        A(65, "犹大书", "猶大書", "犹大", "猶大", "犹", "猶");
+        A(66, "启示录", "啟示錄", "启示", "啟示", "启", "啟");
+
+        // ---- German ----
+        A(1, "1. Mose", "1 Mose", "1Mose", "1Mo", "1.Mose");
+        A(2, "2. Mose", "2 Mose", "2Mose", "2Mo");
+        A(3, "3. Mose", "3 Mose", "3Mose", "3Mo");
+        A(4, "4. Mose", "4 Mose", "4Mose", "4Mo");
+        A(5, "5. Mose", "5 Mose", "5Mose", "5Mo");
+        A(6, "Josua", "Jos.");
+        A(7, "Richter", "Ri.");
+        A(8, "Rut", "Rth.");
+        A(9, "1. Samuel", "1 Samuel", "1Sam", "1.Samuel");
+        A(10, "2. Samuel", "2 Samuel", "2Sam", "2.Samuel");
+        A(11, "1. Könige", "1 Könige", "1Kön", "1.Könige", "1Koenige");
+        A(12, "2. Könige", "2 Könige", "2Kön", "2.Könige");
+        A(13, "1. Chronik", "1 Chronik", "1Chr", "1.Chronik");
+        A(14, "2. Chronik", "2 Chronik", "2Chr", "2.Chronik");
+        A(15, "Esra", "Esdras", "Esr.");
+        A(16, "Nehemia", "Neh.");
+        A(17, "Ester", "Esther", "Est.");
+        A(18, "Hiob", "Hiob", "Hi.");
+        A(19, "Psalmen", "Psalter", "Psalm", "Ps.", "Ps", "Pss");
+        A(20, "Sprüche", "Sprüche Salomos", "Spr.", "Spr");
+        A(21, "Prediger", "Pred.", "Pred");
+        A(22, "Hohelied", "Hoheslied", "Hld.", "Hld");
+        A(23, "Jesaja", "Jes.", "Jes");
+        A(24, "Jeremia", "Jer.", "Jer");
+        A(25, "Klagelieder", "Klagelied", "Klgl.", "Klgl");
+        A(26, "Hesekiel", "Hes.", "Hes");
+        A(27, "Daniel", "Dan.", "Dan");
+        A(28, "Hosea", "Hos.", "Hos");
+        A(29, "Joel", "Jl.");
+        A(30, "Amos", "Am.");
+        A(31, "Obadja", "Obd.", "Obd");
+        A(32, "Jona", "Jon.");
+        A(33, "Micha", "Mi.", "Mi");
+        A(34, "Nahum", "Na.", "Na");
+        A(35, "Habakuk", "Hab.");
+        A(36, "Zefanja", "Zef.", "Zef");
+        A(37, "Haggai", "Hag.");
+        A(38, "Sacharja", "Sach.", "Sach");
+        A(39, "Maleachi", "Mal.", "Mal");
+        A(40, "Matthäus", "Matthaeus", "Matt.", "Mt.", "Mt");
+        A(41, "Markus", "Mark.", "Mk.", "Mk");
+        A(42, "Lukas", "Luk.", "Lk.", "Lk");
+        A(43, "Johannes", "Joh.", "Joh", "Jh.");
+        A(44, "Apostelgeschichte", "Apg.", "Apg", "Apostelgesch.");
+        A(45, "Römer", "Röm.", "Röm", "Rm.", "Rm");
+        A(46, "1. Korinther", "1 Korinther", "1Kor.", "1Kor", "1.Korinther");
+        A(47, "2. Korinther", "2 Korinther", "2Kor.", "2Kor", "2.Korinther");
+        A(48, "Galater", "Gal.", "Gal");
+        A(49, "Epheser", "Eph.", "Eph");
+        A(50, "Philipper", "Phil.", "Phil", "Pp.");
+        A(51, "Kolosser", "Kol.", "Kol");
+        A(52, "1. Thessalonicher", "1 Thessalonicher", "1Thess.", "1Thess");
+        A(53, "2. Thessalonicher", "2 Thessalonicher", "2Thess.", "2Thess");
+        A(54, "1. Timotheus", "1 Timotheus", "1Tim.", "1Tim");
+        A(55, "2. Timotheus", "2 Timotheus", "2Tim.", "2Tim");
+        A(56, "Titus", "Tit.", "Tit");
+        A(57, "Philemon", "Phlm.", "Phlm", "Philem.");
+        A(58, "Hebräer", "Hebr.", "Hebr", "Heb");
+        A(59, "Jakobus", "Jak.", "Jak");
+        A(60, "1. Petrus", "1 Petrus", "1Petr.", "1Petr", "1.Petrus");
+        A(61, "2. Petrus", "2 Petrus", "2Petr.", "2Petr", "2.Petrus");
+        A(62, "1. Johannes", "1 Johannes", "1Joh.", "1Joh", "1.Johannes");
+        A(63, "2. Johannes", "2 Johannes", "2Joh.", "2Joh", "2.Johannes");
+        A(64, "3. Johannes", "3 Johannes", "3Joh.", "3Joh", "3.Johannes");
+        A(65, "Judas", "Jud.", "Jud");
+        A(66, "Offenbarung", "Offb.", "Offb", "Apk.", "Apk");
+
+        // ---- French ----
+        A(1, "Genèse", "Genese", "Gen.", "Gen");
+        A(2, "Exode", "Ex.", "Ex");
+        A(3, "Lévitique", "Levitique", "Lév.", "Lev");
+        A(4, "Nombres", "Nom.", "Nom");
+        A(5, "Deutéronome", "Deuteronome", "Deut.", "Deu");
+        A(6, "Josué", "Jos.", "Jos");
+        A(7, "Juges", "Jg.", "Jg", "Jd");
+        A(8, "Ruth", "Ru.", "Ru");
+        A(9, "1 Samuel", "1Sam.", "1S", "1 Sam");
+        A(10, "2 Samuel", "2Sam.", "2S", "2 Sam");
+        A(11, "1 Rois", "1R.", "1R", "1 Rois");
+        A(12, "2 Rois", "2R.", "2R", "2 Rois");
+        A(13, "1 Chroniques", "1Ch.", "1Ch", "1 Chr");
+        A(14, "2 Chroniques", "2Ch.", "2Ch", "2 Chr");
+        A(15, "Esdras", "Esd.", "Esd", "Esdras");
+        A(16, "Néhémie", "Nehemie", "Néh.", "Neh");
+        A(17, "Esther", "Est.", "Est");
+        A(18, "Job", "Jb.", "Jb");
+        A(19, "Psaumes", "Psaume", "Ps.", "Ps", "Pss");
+        A(20, "Proverbes", "Prov.", "Prv", "Pr");
+        A(21, "Ecclésiaste", "Ecclesiaste", "Ecc.", "Ecc");
+        A(22, "Cantique des cantiques", "Cantiques", "Cant.", "Ct");
+        A(23, "Ésaïe", "Esaie", "Ésa.", "Es", "Is");
+        A(24, "Jérémie", "Jeremie", "Jér.", "Jer");
+        A(25, "Lamentations", "Lam.", "Lm");
+        A(26, "Ézéchiel", "Ezechiel", "Ézé.", "Ez", "Eze");
+        A(27, "Daniel", "Dn.", "Dn");
+        A(28, "Osée", "Osee", "Os.", "Os");
+        A(29, "Joël", "Joel", "Jl.", "Jl");
+        A(30, "Amos", "Am.", "Am");
+        A(31, "Abdias", "Abd.", "Abd", "Ob");
+        A(32, "Jonas", "Jon.", "Jon", "Jn");
+        A(33, "Michée", "Michee", "Mi.", "Mi");
+        A(34, "Naoum", "Nahum", "Na.", "Na");
+        A(35, "Habacuc", "Hab.", "Hab");
+        A(36, "Sophonie", "Sofonie", "So.", "So");
+        A(37, "Aggée", "Ag.", "Ag");
+        A(38, "Zacharie", "Za.", "Za");
+        A(39, "Malachie", "Ml.", "Ml");
+        A(40, "Matthieu", "Matt.", "Mt", "Mt.");
+        A(41, "Marc", "Mc", "Mc.", "Mk");
+        A(42, "Luc", "Lc", "Lc.");
+        A(43, "Jean", "Jn", "Jn.", "Jhn");
+        A(44, "Actes", "Ac", "Ac.", "Act");
+        A(45, "Romains", "Rm", "Rm.", "Ro");
+        A(46, "1 Corinthiens", "1Co.", "1Co", "1 Co");
+        A(47, "2 Corinthiens", "2Co.", "2Co", "2 Co");
+        A(48, "Galates", "Ga.", "Ga");
+        A(49, "Éphésiens", "Ephesiens", "Ep.", "Ep");
+        A(50, "Philippiens", "Ph.", "Ph");
+        A(51, "Colossiens", "Col.", "Col");
+        A(52, "1 Thessaloniciens", "1Th.", "1Th", "1 Th");
+        A(53, "2 Thessaloniciens", "2Th.", "2Th", "2 Th");
+        A(54, "1 Timothée", "1Tm.", "1Tm", "1 Tm");
+        A(55, "2 Timothée", "2Tm.", "2Tm", "2 Tm");
+        A(56, "Tite", "Tit.", "Tit");
+        A(57, "Philémon", "Phm.", "Phm");
+        A(58, "Hébreux", "Hebr.", "He");
+        A(59, "Jacques", "Jc.", "Jc", "Jas");
+        A(60, "1 Pierre", "1P.", "1P", "1 Pi");
+        A(61, "2 Pierre", "2P.", "2P", "2 Pi");
+        A(62, "1 Jean", "1Jn.", "1Jn", "1 Je");
+        A(63, "2 Jean", "2Jn.", "2Jn", "2 Je");
+        A(64, "3 Jean", "3Jn.", "3Jn", "3 Je");
+        A(65, "Jude", "Jd.", "Jd");
+        A(66, "Apocalypse", "Apoc.", "Ap", "Apoc");
+
+        // ---- Spanish ----
+        A(1, "Génesis", "Genesis", "Gen.", "Gen");
+        A(2, "Éxodo", "Exodo", "Éxo.", "Ex");
+        A(3, "Levítico", "Levitico", "Lév.", "Lev");
+        A(4, "Números", "Numeros", "Núm.", "Nm");
+        A(5, "Deuteronomio", "Deut.", "Dt");
+        A(6, "Josué", "Jos.", "Jos");
+        A(7, "Jueces", "Jue.", "Jue");
+        A(8, "Rut", "Rt.", "Rt");
+        A(9, "1 Samuel", "1Sam.", "1Sm", "1 Sa");
+        A(10, "2 Samuel", "2Sam.", "2Sm", "2 Sa");
+        A(11, "1 Reyes", "1Re.", "1Re", "1 R");
+        A(12, "2 Reyes", "2Re.", "2Re", "2 R");
+        A(13, "1 Crónicas", "1Cr.", "1Cr", "1 Cr");
+        A(14, "2 Crónicas", "2Cr.", "2Cr", "2 Cr");
+        A(15, "Esdras", "Esd.", "Esd");
+        A(16, "Nehemías", "Neh.", "Ne");
+        A(17, "Ester", "Est.", "Est");
+        A(18, "Job", "Jb.", "Jb");
+        A(19, "Salmos", "Salmo", "Sal.", "Sal", "Salmos");
+        A(20, "Proverbios", "Prov.", "Prv");
+        A(21, "Eclesiastés", "Eclesiastes", "Ecl.", "Ec");
+        A(22, "Cantares", "Cantar de los Cantares", "Cnt.", "Cnt", "Ct");
+        A(23, "Isaías", "Isaias", "Isa.", "Is", "Is");
+        A(24, "Jeremías", "Jeremias", "Jer.", "Jer");
+        A(25, "Lamentaciones", "Lam.", "Lm");
+        A(26, "Ezequiel", "Ezequiel", "Ez.", "Ez");
+        A(27, "Daniel", "Dn.", "Dn");
+        A(28, "Oseas", "Oseas", "Os.", "Os");
+        A(29, "Joel", "Jl.", "Jl");
+        A(30, "Amós", "Amos", "Am.", "Am");
+        A(31, "Abdías", "Abdias", "Abd.", "Abd");
+        A(32, "Jonás", "Jonas", "Jon.", "Jon");
+        A(33, "Miqueas", "Miqueas", "Mi.", "Mi");
+        A(34, "Nahum", "Na.", "Na");
+        A(35, "Habacuc", "Hab.", "Hab");
+        A(36, "Sofonías", "Sofonias", "Sof.", "Sof");
+        A(37, "Hageo", "Hag.", "Hag");
+        A(38, "Zacarías", "Zacarías", "Zac.", "Zac");
+        A(39, "Malaquías", "Malaquías", "Mal.", "Mal");
+        A(40, "Mateo", "Mat.", "Mt");
+        A(41, "Marcos", "Mar.", "Mr", "Mk");
+        A(42, "Lucas", "Luc.", "Lc");
+        A(43, "Juan", "Jn", "Jn.", "Jhn");
+        A(44, "Hechos", "Hch.", "Hch", "Hec");
+        A(45, "Romanos", "Rom.", "Ro", "Rm");
+        A(46, "1 Corintios", "1Co.", "1Co", "1 Co");
+        A(47, "2 Corintios", "2Co.", "2Co", "2 Co");
+        A(48, "Gálatas", "Gal.", "Ga");
+        A(49, "Efesios", "Efe.", "Ef");
+        A(50, "Filipenses", "Fil.", "Fl", "Fp");
+        A(51, "Colosenses", "Col.", "Col");
+        A(52, "1 Tesalonicenses", "1Ts.", "1Ts", "1 Tes");
+        A(53, "2 Tesalonicenses", "2Ts.", "2Ts", "2 Tes");
+        A(54, "1 Timoteo", "1Ti.", "1Ti", "1 Tim");
+        A(55, "2 Timoteo", "2Ti.", "2Ti", "2 Tim");
+        A(56, "Tito", "Tit.", "Tit");
+        A(57, "Filemón", "Filemon", "Flm.", "Flm");
+        A(58, "Hebreos", "Heb.", "He");
+        A(59, "Santiago", "Stg.", "Stg", "St");
+        A(60, "1 Pedro", "1Pe.", "1Pe", "1 Ped");
+        A(61, "2 Pedro", "2Pe.", "2Pe", "2 Ped");
+        A(62, "1 Juan", "1Jn.", "1Jn", "1 Ju");
+        A(63, "2 Juan", "2Jn.", "2Jn", "2 Ju");
+        A(64, "3 Juan", "3Jn.", "3Jn", "3 Ju");
+        A(65, "Judas", "Jud.", "Jd");
+        A(66, "Apocalipsis", "Apoc.", "Ap", "Apoc");
+
+        // ---- Portuguese ----
+        A(1, "Gênesis", "Genesis", "Gn.", "Gn");
+        A(2, "Êxodo", "Exodo", "Êxo.", "Ex");
+        A(3, "Levítico", "Levitico", "Lv.", "Lv");
+        A(4, "Números", "Numeros", "Nm.", "Nm");
+        A(5, "Deuteronômio", "Deuteronomio", "Dt.", "Dt");
+        A(6, "Josué", "Jos.", "Jos");
+        A(7, "Juízes", "Juizes", "Jz.", "Jz");
+        A(8, "Rute", "Rut.", "Rt");
+        A(9, "1 Samuel", "1Sm.", "1Sm", "1 Sa");
+        A(10, "2 Samuel", "2Sm.", "2Sm", "2 Sa");
+        A(11, "1 Reis", "1Rs.", "1Rs", "1 R");
+        A(12, "2 Reis", "2Rs.", "2Rs", "2 R");
+        A(13, "1 Crônicas", "1Cr.", "1Cr", "1 Cr");
+        A(14, "2 Crônicas", "2Cr.", "2Cr", "2 Cr");
+        A(15, "Esdras", "Ed.", "Ed", "Esd");
+        A(16, "Neemias", "Ne.", "Ne");
+        A(17, "Ester", "Et.", "Et");
+        A(18, "Jo", "Jó", "Jó.", "Jo");
+        A(19, "Salmos", "Salmo", "Sl.", "Sl", "Slmos");
+        A(20, "Provérbios", "Proverbios", "Pv.", "Pv");
+        A(21, "Eclesiastes", "Ec.", "Ec");
+        A(22, "Cânticos", "Cânticos dos Cânticos", "Ct.", "Ct");
+        A(23, "Oseias", "Os.", "Os");
+        A(24, "Isaías", "Isaias", "Is.", "Is");
+        A(25, "Jeremias", "Jr.", "Jr");
+        A(26, "Lamentações", "Lm.", "Lm");
+        A(27, "Ezequiel", "Ez.", "Ez");
+        A(28, "Daniel", "Dn.", "Dn");
+        A(29, "Oseias", "Os.", "Os");
+        A(30, "Joel", "Jl.", "Jl");
+        A(31, "Amós", "Amós", "Am.", "Am");
+        A(32, "Jonas", "Jn.", "Jn");
+        A(33, "Miqueias", "Mq.", "Mq");
+        A(34, "Naum", "Na.", "Na");
+        A(35, "Habacuque", "Hc.", "Hc");
+        A(36, "Sofonias", "Sf.", "Sf");
+        A(37, "Ageu", "Ag.", "Ag");
+        A(38, "Zacarias", "Zc.", "Zc");
+        A(39, "Malaquias", "Ml.", "Ml");
+        A(40, "Mateus", "Mt.", "Mt");
+        A(41, "Marcos", "Mc.", "Mc");
+        A(42, "Lucas", "Lc.", "Lc");
+        A(43, "João", "Jo.", "Jo", "Joa");
+        A(44, "Atos", "At.", "At");
+        A(45, "Romanos", "Rm.", "Rm", "Ro");
+        A(46, "1 Coríntios", "1Co.", "1Co", "1 Co");
+        A(47, "2 Coríntios", "2Co.", "2Co", "2 Co");
+        A(48, "Gálatas", "Gl.", "Gl");
+        A(49, "Efésios", "Ef.", "Ef");
+        A(50, "Filipenses", "Fp.", "Fp", "Fl");
+        A(51, "Colossenses", "Cl.", "Cl");
+        A(52, "1 Tessalonicenses", "1Ts.", "1Ts", "1 Tes");
+        A(53, "2 Tessalonicenses", "2Ts.", "2Ts", "2 Tes");
+        A(54, "1 Timóteo", "1Tm.", "1Tm", "1 Tim");
+        A(55, "2 Timóteo", "2Tm.", "2Tm", "2 Tim");
+        A(56, "Tito", "Tt.", "Tt");
+        A(57, "Filemom", "Fm.", "Fm");
+        A(58, "Hebreus", "Hb.", "Hb");
+        A(59, "Tiago", "Tg.", "Tg");
+        A(60, "1 Pedro", "1Pe.", "1Pe", "1 Ped");
+        A(61, "2 Pedro", "2Pe.", "2Pe", "2 Ped");
+        A(62, "1 João", "1Jo.", "1Jo", "1 João");
+        A(63, "2 João", "2Jo.", "2Jo", "2 João");
+        A(64, "3 João", "3Jo.", "3Jo", "3 João");
+        A(65, "Judas", "Jd.", "Jd");
+        A(66, "Apocalipse", "Ap.", "Ap", "Apoc");
+
+        // ---- Italian ----
+        A(1, "Genesi", "Gen.", "Gen");
+        A(2, "Esodo", "Es.", "Es");
+        A(3, "Levitico", "Lev.", "Lev");
+        A(4, "Numeri", "Num.", "Nm");
+        A(5, "Deuteronomio", "Dt.", "Dt");
+        A(6, "Giosuè", "Gios.", "Gs");
+        A(7, "Giudici", "Gdc.", "Gdc");
+        A(8, "Rut", "Rt.", "Rt");
+        A(9, "1 Samuele", "1Sam.", "1Sm", "1 Sa");
+        A(10, "2 Samuele", "2Sam.", "2Sm", "2 Sa");
+        A(11, "1 Re", "1Re.", "1Re", "1 R");
+        A(12, "2 Re", "2Re.", "2Re", "2 R");
+        A(13, "1 Cronache", "1Cr.", "1Cr", "1 Cr");
+        A(14, "2 Cronache", "2Cr.", "2Cr", "2 Cr");
+        A(15, "Esdra", "Esd.", "Esd");
+        A(16, "Neemia", "Ne.", "Ne");
+        A(17, "Ester", "Est.", "Est");
+        A(18, "Giobbe", "Gb.", "Gb");
+        A(19, "Salmi", "Salmo", "Sal.", "Sal", "Sl");
+        A(20, "Proverbi", "Pr.", "Pr");
+        A(21, "Ecclesiaste", "Ec.", "Ec");
+        A(22, "Cantico dei Cantici", "Ct.", "Ct");
+        A(23, "Isaia", "Is.", "Is");
+        A(24, "Geremia", "Ger.", "Ger");
+        A(25, "Lamentazioni", "Lam.", "Lm");
+        A(26, "Ezechiele", "Ez.", "Ez");
+        A(27, "Daniele", "Dn.", "Dn");
+        A(28, "Osea", "Os.", "Os");
+        A(29, "Gioele", "Gl.", "Gl");
+        A(30, "Amos", "Am.", "Am");
+        A(31, "Ovadia", "Ovd.", "Ovd");
+        A(32, "Giona", "Gn.", "Gn");
+        A(33, "Michea", "Mi.", "Mi");
+        A(34, "Nahum", "Na.", "Na");
+        A(35, "Abacuc", "Abc.", "Abc");
+        A(36, "Sofonia", "Sof.", "Sof");
+        A(37, "Agggeo", "Ag.", "Ag");
+        A(38, "Zaccaria", "Za.", "Za");
+        A(39, "Malachia", "Ml.", "Ml");
+        A(40, "Matteo", "Mt.", "Mt");
+        A(41, "Marco", "Mc.", "Mc", "Mk");
+        A(42, "Luca", "Lc.", "Lc");
+        A(43, "Giovanni", "Gv.", "Gv", "Gio");
+        A(44, "Atti", "At.", "At");
+        A(45, "Romani", "Rm.", "Rm", "Ro");
+        A(46, "1 Corinzi", "1Co.", "1Co", "1 Co");
+        A(47, "2 Corinzi", "2Co.", "2Co", "2 Co");
+        A(48, "Galati", "Gal.", "Gal");
+        A(49, "Efesini", "Ef.", "Ef");
+        A(50, "Filippesi", "Fil.", "Fl", "Fp");
+        A(51, "Colossesi", "Col.", "Col");
+        A(52, "1 Tessalonicesi", "1Ts.", "1Ts", "1 Tes");
+        A(53, "2 Tessalonicesi", "2Ts.", "2Ts", "2 Tes");
+        A(54, "1 Timoteo", "1Tm.", "1Tm", "1 Tim");
+        A(55, "2 Timoteo", "2Tm.", "2Tm", "2 Tim");
+        A(56, "Tito", "Tt.", "Tt");
+        A(57, "Filemone", "Fm.", "Fm");
+        A(58, "Ebrei", "Eb.", "Eb");
+        A(59, "Giacomo", "Gc.", "Gc");
+        A(60, "1 Pietro", "1Pt.", "1Pt", "1 Pet");
+        A(61, "2 Pietro", "2Pt.", "2Pt", "2 Pet");
+        A(62, "1 Giovanni", "1Gv.", "1Gv", "1 Gio");
+        A(63, "2 Giovanni", "2Gv.", "2Gv", "2 Gio");
+        A(64, "3 Giovanni", "3Gv.", "3Gv", "3 Gio");
+        A(65, "Giuda", "Gd.", "Gd");
+        A(66, "Apocalisse", "Ap.", "Ap", "Apoc");
+
+        // ---- Dutch ----
+        A(1, "Genesis", "Gen.", "Gen");
+        A(2, "Exodus", "Ex.", "Ex");
+        A(3, "Leviticus", "Lev.", "Lev");
+        A(4, "Numeri", "Num.", "Nm");
+        A(5, "Deuteronomium", "Deut.", "Dt");
+        A(6, "Jozua", "Joz.", "Jos");
+        A(7, "Rechters", "Richt.", "Ri", "Rech");
+        A(8, "Ruth", "Rt.", "Rt");
+        A(9, "1 Samuel", "1Sam.", "1Sm", "1 Sa");
+        A(10, "2 Samuel", "2Sam.", "2Sm", "2 Sa");
+        A(11, "1 Koningen", "1Kon.", "1Kon", "1 Kg");
+        A(12, "2 Koningen", "2Kon.", "2Kon", "2 Kg");
+        A(13, "1 Kronieken", "1Krn.", "1Krn", "1 Krn");
+        A(14, "2 Kronieken", "2Krn.", "2Krn", "2 Krn");
+        A(15, "Ezra", "Esdras", "Esd.", "Esd");
+        A(16, "Nehemia", "Neh.", "Ne");
+        A(17, "Esther", "Est.", "Est");
+        A(18, "Job", "Jb.", "Jb");
+        A(19, "Psalmen", "Psalm", "Ps.", "Ps", "Pss");
+        A(20, "Spreuken", "Spr.", "Spr");
+        A(21, "Prediker", "Pred.", "Pred");
+        A(22, "Hooglied", "Hld.", "Hld");
+        A(23, "Jesaja", "Jes.", "Jes");
+        A(24, "Jeremia", "Jer.", "Jer");
+        A(25, "Klaagliederen", "Klaaglied", "Kl.", "Kl");
+        A(26, "Ezechiël", "Ezech.", "Ezech");
+        A(27, "Daniël", "Dan.", "Dan");
+        A(28, "Hosea", "Hos.", "Hos");
+        A(29, "Joël", "Jl.", "Jl");
+        A(30, "Amos", "Am.", "Am");
+        A(31, "Obadja", "Obd.", "Obd");
+        A(32, "Jona", "Jon.", "Jon");
+        A(33, "Micha", "Mi.", "Mi");
+        A(34, "Nahum", "Na.", "Na");
+        A(35, "Habakuk", "Hab.", "Hab");
+        A(36, "Sefanja", "Sef.", "Sef");
+        A(37, "Haggaï", "Hag.", "Hag");
+        A(38, "Zacharia", "Zach.", "Zach");
+        A(39, "Malachi", "Mal.", "Mal");
+        A(40, "Matteüs", "Matthéüs", "Mat.", "Mat");
+        A(41, "Markus", "Mark.", "Mk.", "Mk");
+        A(42, "Lukas", "Luk.", "Lk.", "Lk");
+        A(43, "Johannes", "Joh.", "Joh", "Jh.");
+        A(44, "Handelingen", "Hand.", "Hand", "Hd");
+        A(45, "Romeinen", "Rom.", "Rm", "Rm.");
+        A(46, "1 Korintiërs", "1Kor.", "1Kor", "1 Kor");
+        A(47, "2 Korintiërs", "2Kor.", "2Kor", "2 Kor");
+        A(48, "Galaten", "Gal.", "Gal");
+        A(49, "Efeziërs", "Efez.", "Ef");
+        A(50, "Filippenzen", "Fil.", "Fil", "Fp");
+        A(51, "Kolossenzen", "Kol.", "Kol");
+        A(52, "1 Thessalonicenzen", "1Thess.", "1Thess", "1Th");
+        A(53, "2 Thessalonicenzen", "2Thess.", "2Thess", "2Th");
+        A(54, "1 Timoteüs", "1Tim.", "1Tim", "1 Tim");
+        A(55, "2 Timoteüs", "2Tim.", "2Tim", "2 Tim");
+        A(56, "Titus", "Tit.", "Tit");
+        A(57, "Filemon", "Fm.", "Fm");
+        A(58, "Hebreeën", "Hebr.", "Heb");
+        A(59, "Jakobus", "Jak.", "Jak");
+        A(60, "1 Petrus", "1Petr.", "1Petr", "1 Pet");
+        A(61, "2 Petrus", "2Petr.", "2Petr", "2 Pet");
+        A(62, "1 Johannes", "1Joh.", "1Joh", "1 Joh");
+        A(63, "2 Johannes", "2Joh.", "2Joh", "2 Joh");
+        A(64, "3 Johannes", "3Joh.", "3Joh", "3 Joh");
+        A(65, "Judas", "Jud.", "Jud");
+        A(66, "Openbaring", "Openb.", "Op", "Openb");
+
+        // ---- Russian ----
+        A(1, "Бытие", "Быт", "Быт.");
+        A(2, "Исход", "Исх", "Исх.");
+        A(3, "Левит", "Лев", "Лев.");
+        A(4, "Числа", "Числ", "Числ.");
+        A(5, "Второзаконие", "Втор", "Втор.");
+        A(6, "Книга Иисуса Навина", "Иисус Навин", "Нав", "Нав.");
+        A(7, "Судьи", "Суд", "Суд.");
+        A(8, "Руфь", "Рф", "Рф.");
+        A(9, "1 Царств", "1Цар", "1 Цар.");
+        A(10, "2 Царств", "2Цар", "2 Цар.");
+        A(11, "1 Царств", "1Цар", "3 Царств", "3Цар");
+        A(12, "2 Царств", "2Цар", "4 Царств", "4Цар");
+        A(13, "1 Паралипоменон", "1 Пар", "1Пар", "1 Пар.");
+        A(14, "2 Паралипоменон", "2 Пар", "2Пар", "2 Пар.");
+        A(15, "Ездра", "Езд", "Езд.");
+        A(16, "Неемия", "Неем", "Неем.");
+        A(17, "Есфирь", "Есф", "Есф.");
+        A(18, "Иов", "Иов", "Иов.");
+        A(19, "Псалтирь", "Псалт.", "Пс", "Пс.", "Псал", "Псалм.");
+        A(20, "Притчи", "Прит", "Прит.");
+        A(21, "Еккезиаст", "Еккл", "Еккл.");
+        A(22, "Песнь Песней", "Песнь", "Песн", "Песн.");
+        A(23, "Исаия", "Ис", "Ис.");
+        A(24, "Иеремия", "Иер", "Иер.");
+        A(25, "Плач Иеремии", "Плач", "Плач.");
+        A(26, "Иезекииль", "Иез", "Иез.");
+        A(27, "Даниил", "Дан", "Дан.");
+        A(28, "Осия", "Ос", "Ос.");
+        A(29, "Иоиль", "Иоил", "Иоил.");
+        A(30, "Амос", "Ам", "Ам.");
+        A(31, "Авдий", "Авд", "Авд.");
+        A(32, "Иона", "Ион", "Ион.");
+        A(33, "Михей", "Мих", "Мих.");
+        A(34, "Наум", "Наум", "Наум.");
+        A(35, "Аввакум", "Авв", "Авв.");
+        A(36, "Софония", "Соф", "Соф.");
+        A(37, "Аггей", "Агг", "Агг.");
+        A(38, "Захария", "Зах", "Зах.");
+        A(39, "Малахия", "Мал", "Мал.");
+        A(40, "Матфея", "Евангелие от Матфея", "Мф", "Мф.");
+        A(41, "Марка", "Евангелие от Марка", "Мк", "Мк.");
+        A(42, "Луки", "Евангелие от Луки", "Лк", "Лк.");
+        A(43, "Иоанна", "Евангелие от Иоанна", "Ин", "Ин.", "Иоан");
+        A(44, "Деяния", "Деян", "Деян.");
+        A(45, "Римлянам", "Рим", "Рим.");
+        A(46, "1 Коринфянам", "1Кор", "1 Кор.");
+        A(47, "2 Коринфянам", "2Кор", "2 Кор.");
+        A(48, "Галатам", "Гал", "Гал.");
+        A(49, "Ефесянам", "Еф", "Еф.");
+        A(50, "Филиппийцам", "Флп", "Флп.");
+        A(51, "Колоссянам", "Кол", "Кол.");
+        A(52, "1 Фессалоникийцам", "1Фес", "1 Фес.");
+        A(53, "2 Фессалоникийцам", "2Фес", "2 Фес.");
+        A(54, "1 Тимофею", "1Тим", "1 Тим.");
+        A(55, "2 Тимофею", "2Тим", "2 Тим.");
+        A(56, "Титу", "Тит", "Тит.");
+        A(57, "Филимону", "Флм", "Флм.");
+        A(58, "Евреям", "Евр", "Евр.");
+        A(59, "Иакова", "Иак", "Иак.");
+        A(60, "1 Петра", "1Пет", "1 Пет.");
+        A(61, "2 Петра", "2Пет", "2 Пет.");
+        A(62, "1 Иоанна", "1Ин", "1 Ин.");
+        A(63, "2 Иоанна", "2Ин", "2 Ин.");
+        A(64, "3 Иоанна", "3Ин", "3 Ин.");
+        A(65, "Иуды", "Иуд", "Иуд.");
+        A(66, "Откровение", "Откр", "Откр.", "Апокалипсис");
+
+        // ---- Vietnamese ----
+        A(1, "Sáng Thế Ký", "Sáng Thế", "St");
+        A(2, "Xuất Ê-díp-tô Ký", "Xuất Ai-cập", "Xx");
+        A(3, "Lê-vi Ký", "Lê-vi");
+        A(4, "Dân Số Ký", "Dân Số", "Ds");
+        A(5, "Phục Truyền Luật Lệ Ký", "Phục Truyền", "Pt");
+        A(6, "Giô-suê", "Giô-suê");
+        A(7, "Các Quan Xét", "Quan Xét", "Qx");
+        A(8, "Ru-tô", "Ru-tô", "Rt");
+        A(9, "1 Sa-mu-ên", "1Sa", "1 Sa-mu-ên");
+        A(10, "2 Sa-mu-ên", "2Sa", "2 Sa-mu-ên");
+        A(11, "1 Các Vua", "1V", "1 Các Vua");
+        A(12, "2 Các Vua", "2V", "2 Các Vua");
+        A(13, "1 Các Quan Trị", "1Ct", "1 Các Quan Trị");
+        A(14, "2 Các Quan Trị", "2Ct", "2 Các Quan Trị");
+        A(15, "Ê-xơ-ra", "Ezr", "Ê-xơ-ra");
+        A(16, "Nê-hê-mi", "Neh", "Nê-hê-mi");
+        A(17, "Ê-xơ-tê", "Est", "Ê-xơ-tê");
+        A(18, "Gióp", "Job", "Gióp");
+        A(19, "Thi Thiên", "Thi thiên", "Tt", "Thi");
+        A(20, "Châm Ngôn", "Châm ngôn", "Cn");
+        A(21, "Truyền Đạo", "Truyền đạo", "Td");
+        A(22, "Nhã Ca", "Nhã ca", "Nc");
+        A(23, "Ê-sai", "Is", "Ê-sai");
+        A(24, "Giê-rê-mi", "Jer", "Giê-rê-mi");
+        A(25, "Ca Thương", "Ca thương", "Ct");
+        A(26, "Ê-xê-chi-ên", "Ezk", "Ê-xê-chi-ên");
+        A(27, "Đa-ni-ên", "Dan", "Đa-ni-ên");
+        A(28, "Ô-sê", "Hos", "Ô-sê");
+        A(29, "Giô-ên", "Joel", "Giô-ên");
+        A(30, "A-mốt", "Amos", "A-mốt");
+        A(31, "Áp-đum", "Obad", "Áp-đum");
+        A(32, "Giô-na", "Jonah", "Giô-na");
+        A(33, "Mi-chê", "Mic", "Mi-chê");
+        A(34, "Na-hum", "Nah", "Na-hum");
+        A(35, "Ha-ba-cúc", "Hab", "Ha-ba-cúc");
+        A(36, "Sô-phô-ni", "Zeph", "Sô-phô-ni");
+        A(37, "Ha-gai", "Hag", "Ha-gai");
+        A(38, "Xa-cha-ri", "Zech", "Xa-cha-ri");
+        A(39, "Ma-la-chi", "Mal", "Ma-la-chi");
+        A(40, "Ma-thi-ơ", "Mt", "Ma-thi-ơ");
+        A(41, "Mác", "Mk", "Mác");
+        A(42, "Lu-ca", "Lk", "Lu-ca");
+        A(43, "Giăng", "Jn", "Giăng");
+        A(44, "Công Vụ", "Cv", "Công Vụ");
+        A(45, "Rô-ma", "Rm", "Rô-ma");
+        A(46, "1 Cô-rinh-tô", "1Co", "1 Cô-rinh-tô");
+        A(47, "2 Cô-rinh-tô", "2Co", "2 Cô-rinh-tô");
+        A(48, "Ga-la-ti", "Gal", "Ga-la-ti");
+        A(49, "Ê-phê-sô", "Eph", "Ê-phê-sô");
+        A(50, "Phi-líp", "Phil", "Phi-líp");
+        A(51, "Cô-lô-se", "Col", "Cô-lô-se");
+        A(52, "1 Tê-sa-lô-ni-ca", "1Th", "1 Tê-sa-lô-ni-ca");
+        A(53, "2 Tê-sa-lô-ni-ca", "2Th", "2 Tê-sa-lô-ni-ca");
+        A(54, "1 Ti-mô-thê", "1Ti", "1 Ti-mô-thê");
+        A(55, "2 Ti-mô-thê", "2Ti", "2 Ti-mô-thê");
+        A(56, "Tít", "Tit", "Tít");
+        A(57, "Phi-lê-môn", "Phm", "Phi-lê-môn");
+        A(58, "Hê-bơ-rơ", "Heb", "Hê-bơ-rơ");
+        A(59, "Gia-cơ", "Jas", "Gia-cơ");
+        A(60, "1 Phi-e-rơ", "1Pe", "1 Phi-e-rơ");
+        A(61, "2 Phi-e-rơ", "2Pe", "2 Phi-e-rơ");
+        A(62, "1 Giăng", "1Jn", "1 Giăng");
+        A(63, "2 Giăng", "2Jn", "2 Giăng");
+        A(64, "3 Giăng", "3Jn", "3 Giăng");
+        A(65, "Giu-đe", "Jud", "Giu-đe");
+        A(66, "Khải Huyền", "Khải huyền", "Rv", "Khải");
+
+        // ---- Indonesian ----
+        A(1, "Kejadian", "Kej.", "Kej");
+        A(2, "Keluaran", "Kel.", "Kel");
+        A(3, "Imamat", "Im.", "Im");
+        A(4, "Bilangan", "Bil.", "Bil");
+        A(5, "Ulangan", "Ulg.", "Ulg");
+        A(6, "Yosua", "Yos.", "Yos");
+        A(7, "Hakim-hakim", "Hakim", "Hak.", "Hak");
+        A(8, "Rut", "Rt.", "Rt");
+        A(9, "1 Samuel", "1Sam.", "1Sm", "1 Sa");
+        A(10, "2 Samuel", "2Sam.", "2Sm", "2 Sa");
+        A(11, "1 Raja-raja", "1Raj.", "1Raj", "1 Rj");
+        A(12, "2 Raja-raja", "2Raj.", "2Raj", "2 Rj");
+        A(13, "1 Tawarikh", "1Tawarikh", "1Taw.", "1Taw");
+        A(14, "2 Tawarikh", "2Tawarikh", "2Taw.", "2Taw");
+        A(15, "Ezra", "Ezr.", "Ezr");
+        A(16, "Nehemia", "Neh.", "Ne");
+        A(17, "Ester", "Est.", "Est");
+        A(18, "Ayub", "Ayub", "Ayb", "Job");
+        A(19, "Mazmur", "Mazmur", "Maz.", "Mz", "Maz");
+        A(20, "Amsal", "Ams.", "Ams");
+        A(21, "Pengkhotbah", "Pkh.", "Pkh");
+        A(22, "Kidung Agung", "Kid.", "Kid");
+        A(23, "Yesaya", "Yes.", "Yes");
+        A(24, "Yeremia", "Yer.", "Yer");
+        A(25, "Ratapan", "Rat.", "Rat");
+        A(26, "Yehezkiel", "Yeh.", "Yeh");
+        A(27, "Daniel", "Dan.", "Dn");
+        A(28, "Hosea", "Hos.", "Hos");
+        A(29, "Yoel", "Yl.", "Yl");
+        A(30, "Amos", "Am.", "Am");
+        A(31, "Obaja", "Ob.", "Ob");
+        A(32, "Yunus", "Yun.", "Yun");
+        A(33, "Mikha", "Mi.", "Mi");
+        A(34, "Nahum", "Na.", "Na");
+        A(35, "Habakuk", "Hab.", "Hab");
+        A(36, "Zefanya", "Zef.", "Zef");
+        A(37, "Hagai", "Hag.", "Hag");
+        A(38, "Zakharia", "Zak.", "Zak");
+        A(39, "Maleakhi", "Mal.", "Mal");
+        A(40, "Matius", "Mat.", "Mat");
+        A(41, "Markus", "Mrk.", "Mrk", "Mk");
+        A(42, "Lukas", "Luk.", "Luk", "Lk");
+        A(43, "Yohanes", "Yoh.", "Yoh", "Yoh");
+        A(44, "Kisah Para Rasul", "Kis.", "Kis", "Act");
+        A(45, "Roma", "Rm.", "Rm", "Ro");
+        A(46, "1 Korintus", "1Kor.", "1Kor", "1 Kor");
+        A(47, "2 Korintus", "2Kor.", "2Kor", "2 Kor");
+        A(48, "Galatia", "Gal.", "Gal");
+        A(49, "Efesus", "Ef.", "Ef");
+        A(50, "Filipi", "Flp.", "Flp", "Fp");
+        A(51, "Kolose", "Kol.", "Kol");
+        A(52, "1 Tesalonika", "1Tes.", "1Tes", "1 Th");
+        A(53, "2 Tesalonika", "2Tes.", "2Tes", "2 Th");
+        A(54, "1 Timotius", "1Tim.", "1Tim", "1 Tim");
+        A(55, "2 Timotius", "2Tim.", "2Tim", "2 Tim");
+        A(56, "Titus", "Tit.", "Tit");
+        A(57, "Filemon", "Flm.", "Flm");
+        A(58, "Ibrani", "Ibr.", "Ibr", "Heb");
+        A(59, "Yakobus", "Yak.", "Yak");
+        A(60, "1 Petrus", "1Ptr.", "1Ptr", "1 Pet");
+        A(61, "2 Petrus", "2Ptr.", "2Ptr", "2 Pet");
+        A(62, "1 Yohanes", "1Yoh.", "1Yoh", "1 Yoh");
+        A(63, "2 Yohanes", "2Yoh.", "2Yoh", "2 Yoh");
+        A(64, "3 Yohanes", "3Yoh.", "3Yoh", "3 Yoh");
+        A(65, "Yudas", "Yud.", "Yud", "Jude");
+        A(66, "Wahyu", "Why.", "Why", "Rev");
+
+        // Allow separators after a leading numeral: "1Ch" also matches
+        // "1 Ch", "1.Ch", "1-Ch", etc.
+        var spaced = new List<(string Key, int Book)>();
+        foreach (var kv in Aliases)
+            if (kv.Key.Length > 2 && char.IsDigit(kv.Key[0]) && char.IsLetter(kv.Key[1]))
+                foreach (var sep in new[] { " ", ". ", ".", "-" })
+                    spaced.Add((kv.Key[0] + sep + kv.Key[1..], kv.Value));
+        foreach (var (k, v) in spaced)
+            if (!Aliases.ContainsKey(k)) Aliases[k] = v;
+    }
+
+    // ---------------- Regexes ----------------
+
+    private static string AliasPattern
+    {
+        get
+        {
+            if (_aliasPattern == null)
+            {
+                InitAliases();
+                var parts = Aliases.Keys.OrderByDescending(k => k.Length)
+                    .Select(Regex.Escape);
+                _aliasPattern = string.Join("|", parts);
+            }
+            return _aliasPattern;
+        }
+    }
+    private static string? _aliasPattern;
+
+    // "Book ch:v", "Book ch:v-v2", "Book ch:v-ch2:v2", "Book ch:v, v2",
+    // "Book ch장 v절", "Book ch章v節", German "Book ch,v"
+    private static readonly Regex RefRx = new(
+        @"(?<![\p{L}\p{N}])(?<book>" + AliasPattern + @")" +
+        @"\s*(?<ch>\d{1,3})" +
+        @"(?:(?:\s*[:：,]\s*(?<v>\d{1,3})" +
+        @"|\s*(?:장|章)\s*(?<v>\d{1,3})\s*(?:절|節|节)?)" +
+        @"|\s*(?:장|章)(?!\s*\d))?" +
+        @"(?<tail>(?:\s*[-–—~]\s*(?:(?<ch2>\d{1,3})\s*[:：,．.]\s*)?(?<v2>\d{1,3})\s*(?:절|節|节)?)?" +
+        @"(?:\s*[,、，;；]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?\s*(?:절|節|节)?)*)" +
+        @"(?:\s*(?:절|節|节|verses?|vv?\.))?",
+        RegexOptions.Compiled);
+
+    // Numeric MySword form: 43.3.16, 40.8.17-19
+    private static readonly Regex NumRx = new(
+        @"(?<![\p{L}\d.])[bB](\d{1,2})\.(\d{1,3})\.(\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?(?![\d.])",
+        RegexOptions.Compiled);
+
+    // "1 Esdras" / "2 Esdras" (and "1./2. Esdras") are the deuterocanonical
+    // books — not Ezra — so a match directly preceded by such a numeral
+    // must not be linked.
+    private static readonly Regex ApocryphaPrefixRx = new(
+        @"(?:^|[^\p{L}\p{N}])[12][\s\p{P}]*$",
+        RegexOptions.Compiled);
+
+    // Chapter-only references ("1. Mose 1", "Joh 3", "마 5장") carry a high
+    // false-positive risk ("is 5.", "Song 2."), so they are linked only when
+    // the alias cannot be an ordinary word and the match ends at a hard
+    // boundary (punctuation or end of text).
+    private static readonly HashSet<string> ChapterOnlyShort = new(StringComparer.OrdinalIgnoreCase)
+        { "Mt", "Mk", "Lk", "Jn", "Ps", "Rm" };
+
+    private static readonly HashSet<string> ChapterOnlyBlock = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Act", "Acts", "Song", "Songs", "Sos", "Sng", "Canticles", "Canticum",
+        "Ap", "Apk",
+        "Is", "Am", "Ob", "Ex", "Ge", "So", "St", "Da", "De", "La", "Le", "Lu",
+        "Nu", "Ne", "Et", "Es", "Mr", "Ho", "Jb", "Ru", "Ct", "Za", "Ac", "Ag",
+        "Rev",
+        "At", "Ef", "Ep", "Eb", "Ed", "Ga", "Gb", "Gc", "Gd", "Gl", "Gn", "Gs",
+        "Gv", "Hb", "Hc", "Hg", "Hi", "Im", "Jc", "Jd", "Jg", "Sl", "Td", "Tt",
+        "Yl", "Zc", "Zp", "Dn", "Dt", "Ec", "Ez", "Fl", "Fm", "Fp", "Cl", "Cnt",
+        "Co",
+    };
+
+    private static bool ChapterOnlySafeAlias(string alias)
+    {
+        if (alias.Length == 0) return false;
+        if (char.IsDigit(alias[0])) return true;                    // "1 Mose", "2 Cor"
+        if (alias[0] >= '가' && alias[0] <= '힣') return true;        // Korean book abbrevs
+        if (alias.Length <= 2) return ChapterOnlyShort.Contains(alias);
+        return !ChapterOnlyBlock.Contains(alias);
+    }
+
+    private static bool ChapterOnlyOk(string text, Match m, string alias)
+    {
+        if (!ChapterOnlySafeAlias(alias)) return false;
+        var j = m.Index + m.Length;
+        while (j < text.Length && (text[j] == ' ' || text[j] == '\t')) j++;
+        return j >= text.Length || char.IsPunctuation(text[j]) || text[j] == '\n';
+    }
+
+    // Bookless chapter:verse resolved against the current book:
+    // "3:16", "3：16", "3장 16절", "3章16節" (optional range tail "-18").
+    private static readonly Regex RelChRx = new(
+        @"(?<![\p{L}\p{N}])(?:(?<ch>\d{1,3})\s*[:：]\s*(?<v>\d{1,3})" +
+        @"|(?<ch2>\d{1,3})\s*(?:장|章)\s*(?<v2>\d{1,3})\s*(?:절|節|节))" +
+        @"(?:\s*[-–—~]\s*\d{1,3}(?:\s*(?:절|節|节))?)?",
+        RegexOptions.Compiled);
+
+    // Verse-only references resolved against the current book+chapter:
+    // ":16", "16절", "V. 16", "V16".
+    private static readonly Regex RelVRx = new(
+        @"(?<![\p{L}\p{N}:：.])[:：]\s*(?<v1>\d{1,3})(?![\p{N}])" +
+        @"|(?<![\p{L}\p{N}])(?<v2>\d{1,3})\s*(?:절|節|节)(?!차)" +
+        @"|(?<![\p{L}\p{N}])[Vv]\.?\s*(?<v3>\d{1,3})(?![\p{N}])",
+        RegexOptions.Compiled);
+
+    /// <summary>
+    /// Scans an HTML fragment, wraps detected Bible references in
+    /// &lt;a class="rx" data-ref="…"&gt; and normalizes existing
+    /// &lt;a href='b…'&gt; MySword links to the same form. Skips content
+    /// inside tags, existing anchors, script and style blocks.
+    /// When ctxBook/ctxChapter are given, bookless "ch:v" and verse-only
+    /// references resolve against that context.
+    /// </summary>
+    public static string AutoLink(string html) => LinkHtml(html, false, 0, 0);
+
+    /// <summary>AutoLink with a book/chapter context for relative references.</summary>
+    public static string AutoLink(string html, int ctxBook, int ctxChapter) =>
+        LinkHtml(html, false, ctxBook, ctxChapter);
+
+    /// <summary>
+    /// Like AutoLink, but emits permanent MySword links
+    /// (&lt;a href='bB.C.V'&gt;) for writing back into module data.
+    /// Existing links are left untouched.
+    /// </summary>
+    public static string InsertRefLinks(string html) => LinkHtml(html, true, 0, 0);
+
+    private static string LinkHtml(string html, bool permanent, int ctxBook, int ctxChapter)
+    {
+        if (string.IsNullOrEmpty(html) ||
+            html.IndexOfAny(new[] { ':', '.', ',', '장', '章', '절', '節', '节' }) < 0)
+            return html;
+        if (!permanent) { html = NormalizeBLinks(html); html = NormalizeSLinks(html); }
+        var sb = new StringBuilder(html.Length + 256);
+        var i = 0; var n = html.Length;
+        var inAnchor = 0; var skipTag = false;
+        void EmitText(string t)
+        {
+            if (inAnchor > 0 || skipTag) sb.Append(t);
+            else AppendLinked(sb, t, permanent, ctxBook, ctxChapter);
+        }
+        while (i < n)
+        {
+            var lt = html.IndexOf('<', i);
+            if (lt < 0) { EmitText(html[i..]); break; }
+            if (lt > i) EmitText(html[i..lt]);
+            var gt = html.IndexOf('>', lt + 1);
+            if (gt < 0) { sb.Append(html[lt..]); break; }
+            var tag = html[lt..(gt + 1)];
+            var low = tag.ToLowerInvariant();
+            if (low.StartsWith("<script") || low.StartsWith("<style")) skipTag = true;
+            else if (low.StartsWith("</script") || low.StartsWith("</style")) skipTag = false;
+            else if (!skipTag)
+            {
+                if (low.StartsWith("<a ") || low == "<a>") inAnchor++;
+                else if (low.StartsWith("</a")) inAnchor = Math.Max(0, inAnchor - 1);
+            }
+            sb.Append(tag);
+            i = gt + 1;
+        }
+        return sb.ToString();
+    }
+
+    private static void AppendLinked(StringBuilder sb, string text, bool permanent,
+        int ctxBook, int ctxChapter)
+    {
+        if (text.Length == 0) return;
+        var hits = new List<(int S, int E, string Disp, int Book, int Ch, int V)>();
+        foreach (Match m in RefRx.Matches(text))
+        {
+            var bookName = m.Groups["book"].Value;
+            if ((bookName.Equals("Esdras", StringComparison.OrdinalIgnoreCase) ||
+                 bookName.Equals("Esdra", StringComparison.OrdinalIgnoreCase)) &&
+                ApocryphaPrefixRx.IsMatch(text[..m.Index]))
+                continue;
+            var book = LookupBook(bookName);
+            var ch = int.Parse(m.Groups["ch"].Value);
+            var vg = m.Groups["v"];
+            var hasVerse = vg.Success;
+            var v = hasVerse ? int.Parse(vg.Value) : 0;
+            if (book <= 0 || ch < 1 || ch > 200 || (hasVerse && (v < 1 || v > 200)))
+                continue;
+            if (!hasVerse && !ChapterOnlyOk(text, m, bookName)) continue;
+            hits.Add((m.Index, m.Index + m.Length, m.Value, book, ch, v));
+        }
+        foreach (Match m in NumRx.Matches(text))
+        {
+            var book = int.Parse(m.Groups[1].Value);
+            var ch = int.Parse(m.Groups[2].Value);
+            var v = int.Parse(m.Groups[3].Value);
+            if (book is < 1 or > 66 || ch < 1 || ch > 200 || v < 1 || v > 200) continue;
+            var s0 = m.Index + 1; // skip the 'b'/'B' prefix
+            var disp = m.Value[1..];
+            hits.Add((s0, m.Index + m.Length, disp, book, ch, v));
+        }
+        // Bookless "ch:v" / "ch장 v절" resolve against the context book.
+        if (ctxBook is >= 1 and <= 66)
+        {
+            foreach (Match m in RelChRx.Matches(text))
+            {
+                var chG = m.Groups["ch"].Success ? m.Groups["ch"] : m.Groups["ch2"];
+                var vG = m.Groups["v"].Success ? m.Groups["v"] : m.Groups["v2"];
+                var ch = int.Parse(chG.Value);
+                var v = int.Parse(vG.Value);
+                if (ch < 1 || ch > 200 || v < 1 || v > 200) continue;
+                hits.Add((m.Index, m.Index + m.Length, m.Value, ctxBook, ch, v));
+            }
+            // Verse-only references need both book and chapter context.
+            if (ctxChapter >= 1)
+            {
+                foreach (Match m in RelVRx.Matches(text))
+                {
+                    var vG = m.Groups["v1"].Success ? m.Groups["v1"]
+                        : m.Groups["v2"].Success ? m.Groups["v2"] : m.Groups["v3"];
+                    var v = int.Parse(vG.Value);
+                    if (v < 1 || v > 200) continue;
+                    hits.Add((m.Index, m.Index + m.Length, m.Value, ctxBook, ctxChapter, v));
+                }
+            }
+        }
+        if (hits.Count == 0) { sb.Append(text); return; }
+        hits.Sort((a, b) => a.S.CompareTo(b.S));
+        var pos = 0; var lastEnd = -1;
+        foreach (var h in hits)
+        {
+            if (h.S < lastEnd) continue; // skip overlaps
+            sb.Append(text, pos, h.S - pos);
+            if (permanent)
+            {
+                sb.Append("<a href='b").Append(h.Book).Append('.').Append(h.Ch);
+                if (h.V > 0) sb.Append('.').Append(h.V);
+                sb.Append("'>").Append(h.Disp).Append("</a>");
+            }
+            else
+            {
+                sb.Append("<a class=\"rx\" data-ref=\"").Append(h.Book).Append('.')
+                  .Append(h.Ch);
+                if (h.V > 0) sb.Append('.').Append(h.V);
+                sb.Append("\">").Append(h.Disp).Append("</a>");
+            }
+            pos = h.E; lastEnd = h.E;
+        }
+        sb.Append(text, pos, text.Length - pos);
+    }
+
+    private static int LookupBook(string name) =>
+        Aliases.TryGetValue(name, out var b) ? b : 0;
+
+    /// <summary>Rewrites &lt;a href='bREF'&gt; / &lt;a href='#bREF'&gt;
+    /// MySword links to &lt;a class="rx" data-ref="REF"&gt;.</summary>
+    private static readonly Regex BLinkRx = new(
+        @"<a\b[^>]*?href\s*=\s*(['""])#?b([^'""]*)\1[^>]*>([\s\S]*?)</a>",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private static string NormalizeBLinks(string html)
+    {
+        return BLinkRx.Replace(html, m =>
+            "<a class=\"rx\" data-ref=\"" +
+            System.Net.WebUtility.HtmlEncode(m.Groups[2].Value.Trim()) +
+            "\">" + m.Groups[3].Value + "</a>");
+    }
+
+    /// <summary>Rewrites &lt;a href='#sH1234'&gt; / &lt;a href='sG56'&gt;
+    /// Strong links to &lt;a class="strong" data-num="H1234"&gt;.</summary>
+    private static readonly Regex SLinkRx = new(
+        @"<a\b[^>]*?href\s*=\s*(['""])#?s([HG]\d+)\1[^>]*>([\s\S]*?)</a>",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private static string NormalizeSLinks(string html)
+    {
+        return SLinkRx.Replace(html, m =>
+            "<a class=\"strong\" data-num=\"" +
+            m.Groups[2].Value.ToUpperInvariant() +
+            "\">" + m.Groups[3].Value + "</a>");
+    }
+
+    /// <summary>
+    /// Removes permanent MySword scripture links (&lt;a href='b…'&gt;…&lt;/a&gt;),
+    /// keeping the inner text. Other links are untouched.
+    /// </summary>
+    public static string RemoveRefLinks(string html)
+    {
+        if (string.IsNullOrEmpty(html) ||
+            html.IndexOf("href", StringComparison.OrdinalIgnoreCase) < 0)
+            return html;
+        return BLinkRx.Replace(html, m => m.Groups[3].Value);
+    }
+
+    // <a ... href='#?bB.C.V' ...>inner</a> with the prefix/rest of the tag captured
+    private static readonly Regex BLinkFullRx = new(
+        @"(<a\b[^>]*?href\s*=\s*)(['""])#?b([^'""]*)(\2)([^>]*>)([\s\S]*?)</a>",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// Checks every permanent scripture link whose inner text is itself a
+    /// parseable reference; when the displayed reference disagrees with the
+    /// href target, the href is rewritten to match the text.
+    /// Returns the new HTML and the number of corrected links.
+    /// </summary>
+    public static (string Html, int Fixed) FixRefLinks(string html)
+    {
+        var fixedCount = 0;
+        if (string.IsNullOrEmpty(html) ||
+            html.IndexOf("href", StringComparison.OrdinalIgnoreCase) < 0)
+            return (html, 0);
+        var result = BLinkFullRx.Replace(html, m =>
+        {
+            var hp = m.Groups[3].Value.Trim().Split('.');
+            if (hp.Length < 3) return m.Value;
+            var vs = hp[2];
+            var dash = vs.IndexOfAny(new[] { '-', '–', '—', '~' });
+            if (dash >= 0) vs = vs[..dash];
+            if (!int.TryParse(hp[0], out var hb) || hb < 1 || hb > 66 ||
+                !int.TryParse(hp[1], out var hc) || hc < 1 ||
+                !int.TryParse(vs, out var hv))
+                return m.Value;
+            var inner = Regex.Replace(m.Groups[6].Value, "<[^>]+>", "");
+            inner = System.Net.WebUtility.HtmlDecode(inner).Trim();
+            if (!TryParseFullRef(inner, out var tb, out var tc, out var tv) ||
+                tb <= 0) return m.Value;
+            if (tb == hb && tc == hc && (tv == 0 || tv == hv)) return m.Value;
+            fixedCount++;
+            var nv = tv > 0 ? tv : 1;
+            return m.Groups[1].Value + m.Groups[2].Value + "b" + tb + "." + tc + "." + nv +
+                   m.Groups[4].Value + m.Groups[5].Value + m.Groups[6].Value + "</a>";
+        });
+        return (result, fixedCount);
+    }
+
+    /// <summary>Parses a whole-string reference incl. verse. The remainder
+    /// after the match may only be punctuation/whitespace.</summary>
+    private static bool TryParseFullRef(string s, out int book, out int chapter, out int verse)
+    {
+        book = 0; chapter = 0; verse = 0;
+        if (s.Length == 0) return false;
+        var nm = NumOnlyRx.Match(s);
+        if (nm.Success)
+        {
+            var rest = s[nm.Length..];
+            if (!OnlyPunct(rest)) return false;
+            book = int.Parse(nm.Groups[1].Value);
+            chapter = int.Parse(nm.Groups[2].Value);
+            verse = nm.Groups[3].Success ? int.Parse(nm.Groups[3].Value) : 0;
+            return book is >= 1 and <= 66 && chapter >= 1;
+        }
+        var t = RefRx.Match(s);
+        if (!t.Success || t.Index != 0) return false;
+        if (!OnlyPunct(s[t.Length..])) return false;
+        book = LookupBook(t.Groups["book"].Value);
+        if (book <= 0) return false;
+        chapter = int.Parse(t.Groups["ch"].Value);
+        verse = t.Groups["v"].Success ? int.Parse(t.Groups["v"].Value) : 0;
+        return chapter >= 1 && verse >= 0;
+    }
+
+    private static bool OnlyPunct(string s)
+    {
+        foreach (var c in s)
+            if (!char.IsWhiteSpace(c) && !char.IsPunctuation(c)) return false;
+        return true;
+    }
+
+    /// <summary>Parses a reference into book, chapter and verse.
+    /// Accepts "43.3.16", "#b43.3.16-18", "John 3:16", "Ps 23".
+    /// Verse is 0 when the reference has no verse part.</summary>
+    public static bool TryParseRefVerse(string? s, out int book, out int chapter, out int verse)
+    {
+        book = 0; chapter = 0; verse = 0;
+        if (string.IsNullOrWhiteSpace(s)) return false;
+        s = s.Trim();
+        if (s.StartsWith('#')) s = s[1..].TrimStart();
+        var m = NumOnlyRx.Match(s);
+        if (m.Success)
+        {
+            book = int.Parse(m.Groups[1].Value);
+            chapter = int.Parse(m.Groups[2].Value);
+            verse = m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0;
+            return book is >= 1 and <= 66 && chapter >= 1;
+        }
+        if (s.Length > 1 && (s[0] == 'b' || s[0] == 'B') && char.IsLetter(s[1]))
+            s = s[1..];
+        var t = RefRx.Match(s);
+        if (t.Success && t.Index == 0)
+        {
+            var b = LookupBook(t.Groups["book"].Value);
+            var c = int.Parse(t.Groups["ch"].Value);
+            if (b > 0 && c >= 1)
+            {
+                book = b; chapter = c;
+                verse = t.Groups["v"].Success ? int.Parse(t.Groups["v"].Value) : 0;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Parses a reference string into (book, chapter). Accepts numeric
+    /// "43.3.16", "43.3.16-18", and text forms "John 3:16", "요 3:16",
+    /// "创世记 1:1", "1Joh 3:16". Returns false when unparseable.
+    /// </summary>
+    public static bool TryParseRef(string? s, out int book, out int chapter)
+    {
+        book = 0; chapter = 0;
+        if (string.IsNullOrWhiteSpace(s)) return false;
+        s = s.Trim();
+        if (s.StartsWith('#')) s = s[1..].TrimStart();
+        var m = NumOnlyRx.Match(s);
+        if (m.Success)
+        {
+            book = int.Parse(m.Groups[1].Value);
+            chapter = int.Parse(m.Groups[2].Value);
+            return book is >= 1 and <= 66 && chapter >= 1;
+        }
+        if (s.Length > 1 && (s[0] == 'b' || s[0] == 'B') && char.IsLetter(s[1]))
+            s = s[1..];
+        var t = RefRx.Match(s);
+        if (t.Success && t.Index == 0)
+        {
+            var b = LookupBook(t.Groups["book"].Value);
+            var c = int.Parse(t.Groups["ch"].Value);
+            if (b > 0 && c >= 1) { book = b; chapter = c; return true; }
+        }
+        return false;
+    }
+
+    private static readonly Regex NumOnlyRx = new(
+        @"^\s*[bB]?\s*(\d{1,2})\.(\d{1,3})(?:\.(\d{1,3}))?", RegexOptions.Compiled);
+}

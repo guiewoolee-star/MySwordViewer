@@ -1,0 +1,32 @@
+Windows Registry Editor Version 5.00
+
+; MySword Viewer - *.mybible file association (per-user, no admin required)
+; Update the exe path below to match your installation location.
+
+[HKEY_CURRENT_USER\Software\Classes\MySwordViewer.File]
+@="MySword Module"
+"ApplicationCompany"="MySwordViewer"
+
+[HKEY_CURRENT_USER\Software\Classes\MySwordViewer.File\shell\open\command]
+@="\"C:\\Users\\Guiewoo\\Downloads\\MySwordViewer\\publish-single\\MySwordViewer.exe\" \"%1\""
+
+[HKEY_CURRENT_USER\Software\Classes\.mybible]
+@="MySwordViewer.File"
+
+[HKEY_CURRENT_USER\Software\Classes\.bbl.mybible]
+@="MySwordViewer.File"
+
+[HKEY_CURRENT_USER\Software\Classes\.cmt.mybible]
+@="MySwordViewer.File"
+
+[HKEY_CURRENT_USER\Software\Classes\.dct.mybible]
+@="MySwordViewer.File"
+
+[HKEY_CURRENT_USER\Software\Classes\.bok.mybible]
+@="MySwordViewer.File"
+
+[HKEY_CURRENT_USER\Software\Classes\.jor.mybible]
+@="MySwordViewer.File"
+
+[HKEY_CURRENT_USER\Software\Classes\.map.mybible]
+@="MySwordViewer.File"

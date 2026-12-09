@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual de usuario de MySword Viewer</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Segoe UI","Nirmala UI","Yu Gothic UI",sans-serif;
+         color:#1a1a1a; font-size:10.5pt; line-height:1.75; }
+  h1 { font-size:22pt; border-bottom:3px solid #2b5f8f; padding-bottom:8px; color:#1d3a5f; }
+  h2 { font-size:14pt; color:#1d3a5f; border-left:5px solid #2b5f8f; padding-left:10px; margin-top:26px; }
+  h3 { font-size:11.5pt; color:#333; margin-top:16px; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:9.5pt; }
+  th,td { border:1px solid #999; padding:5px 9px; text-align:left; vertical-align:top; }
+  th { background:#e8eef5; }
+  code { background:#f0f0f0; padding:1px 5px; border-radius:3px; font-size:9.5pt; }
+  .note { background:#fff8e6; border:1px solid #e0c060; border-radius:6px; padding:10px 14px; margin:12px 0; }
+  .warn { background:#fdeeee; border:1px solid #d08080; border-radius:6px; padding:10px 14px; margin:12px 0; }
+  ul,ol { margin:6px 0 6px 4px; padding-left:22px; }
+  li { margin:3px 0; }
+  .small { color:#666; font-size:9pt; }
+</style>
+</head>
+<body>
+
+<h1>Manual de usuario de MySword Viewer</h1>
+<p class="small">Visor de módulos MySword (.mybible) para Windows · Basado en WebView · funciona sin conexión</p>
+
+<h2>1. Primeros pasos</h2>
+<ul>
+  <li><b>Asociación de archivos</b>: en el primer inicio aparece una pantalla de bienvenida. Haga clic en <b>"Asociación(&amp;R)"</b> en la barra de herramientas para asociar los archivos <code>.mybible</code> con esta aplicación; después podrá abrirlos con doble clic o pulsando Enter en el Explorador.</li>
+  <li><b>Abrir directamente</b>: el botón <b>"Abrir(&amp;O)"</b>, o arrastre y suelte un archivo sobre la ventana.</li>
+  <li><b>Línea de comandos</b>: <code>MySwordViewer.exe file.mybible</code></li>
+  <li><b>Idioma</b>: elija entre <b>English (predeterminado) · 한국어 · 日本語 · Deutsch · Français · Español · Русский · 简体中文 · 繁體中文</b> en el cuadro de idioma de la barra de herramientas. La aplicación detecta automáticamente el idioma de la interfaz de Windows en el primer inicio, y su elección se guarda para la próxima vez. Autor: Guiewoo Lee, Berlin, Germany · Version 3.0</li>
+</ul>
+
+<h2>2. Formatos de módulo compatibles</h2>
+<table>
+  <tr><th>Extensión</th><th>Tipo</th><th>Vista</th></tr>
+  <tr><td><code>.bbl.mybible</code></td><td>Biblia</td><td>Vista de lectura libro/capítulo/versículo + vista tabla</td></tr>
+  <tr><td><code>.cmt.mybible</code></td><td>Comentario</td><td>Barra lateral libro→capítulo→entrada</td></tr>
+  <tr><td><code>.dct.mybible</code></td><td>Diccionario</td><td>Lista de entradas + búsqueda</td></tr>
+  <tr><td><code>.bok.mybible</code></td><td>Libro/devocional/mapa</td><td>Entradas de diario + imágenes</td></tr>
+  <tr><td><code>.jor.mybible</code></td><td>Diario</td><td>Lista de entradas</td></tr>
+  <tr><td><code>.map.mybible</code></td><td>Mapa</td><td>Explorador de tablas</td></tr>
+</table>
+<p class="small">* Los archivos que no son SQLite se muestran como texto cuando es posible.</p>
+
+<h2>3. Funciones</h2>
+
+<h3>3.1 Lectura</h3>
+<ul>
+  <li><b>Módulos de Biblia</b>: seleccione libro/capítulo arriba y cambie de capítulo con ◀ ▶. Admite números de versículo, furigana (ruby), interlineal en idioma original, números Strong, información morfológica/gramatical y enlaces de referencias cruzadas.</li>
+  <li><b>Los enlaces abren ventanas nuevas</b>: los enlaces de referencias bíblicas, números Strong y entradas en el texto/comentario/diccionario se abren en una <b>ventana nueva</b> (puede seguir los enlaces). Los enlaces externos <code>http</code>/<code>https</code> se abren en el navegador predeterminado y la ventana de la app se minimiza automáticamente.</li>
+  <li><b>Referencias relativas</b>: las referencias sin nombre de libro — <code>3:16</code>, <code>3장 16절</code> — siguen el <b>libro mostrado actualmente</b>. Las referencias de solo versículo — <code>16절</code>, <code>:16</code>, <code>V. 16</code> — siguen el <b>libro y capítulo actuales</b>. En filas con columnas de libro/capítulo (comentarios, entradas de diccionario, etc.) se usan los valores de esa fila.</li>
+  <li><b>Módulos interlineales</b> (p. ej. 新改訳_インターリニア, 원전분해): el texto original/Strong/transliteración/traducción/glosa/gramática (<code>&lt;E&gt;&lt;small&gt;</code>) se muestra como tarjetas.</li>
+  <li><b>Hebreo/Arameo</b>: se muestra de derecha a izquierda (RTL), siguiendo la configuración RTL de OT/NT (RightToLeftOT/NT en Detalles).</li>
+  <li><b>Temas</b>: Oscuro / Claro / Sepia en la barra de herramientas.</li>
+</ul>
+
+<h3>3.2 Barra lateral y búsqueda</h3>
+<ul>
+  <li>La barra lateral izquierda muestra las tablas del módulo. Haga clic en una tabla para expandirla; haga clic en una entrada para mostrarla en el panel principal.</li>
+  <li>Los nodos de libro/capítulo y las tablas se pueden <b>contraer/expandir</b> (haga clic en el marcador triangular).</li>
+  <li><b>"Vista tabla"</b> en la parte superior de cada tabla muestra las filas en una cuadrícula; use <b>Prev/Next</b> para paginar.</li>
+  <li>Al escribir en el cuadro de búsqueda se buscan entradas en todas las tablas (retardo de 300 ms).</li>
+</ul>
+
+<h3>3.3 Diccionario de números Strong</h3>
+<ul>
+  <li>Al hacer clic en un número Strong (H1234, G5678) en el texto/comentario, se buscan automáticamente los diccionarios <code>.dct.mybible</code> de la misma carpeta y se muestra una <b>ventana de diccionario nueva</b> (cada clic abre una ventana nueva).</li>
+  <li>Si hay varios diccionarios aparece un selector; preseleccione uno con <b>"Diccionario(&amp;D)"</b> (se recuerda durante la sesión).</li>
+</ul>
+
+<h3>3.4 Módulos de mapa/imagen</h3>
+<ul>
+  <li>Los módulos de mapa <code>.bok.mybible</code> (p. ej. Historischer-Bibelatlas) constan de contenido <code>journal</code> e imágenes en la tabla <code>data</code>.</li>
+  <li>Las referencias <code>&lt;img src='1.jpg'&gt;</code> del contenido se renderizan automáticamente como imágenes reales (JPEG/PNG/GIF/BMP/WebP).</li>
+  <li>Los enlaces como <code>&lt;a href='file.mp3'&gt;…&lt;/a&gt;</code> que coinciden con audio/vídeo en la tabla <code>data</code> se convierten en <b>controles de reproducción</b>. (El enlace debe cerrarse con <code>&lt;/a&gt;</code>.)</li>
+  <li><b>Formatos compatibles</b>: imágenes JPEG/PNG/GIF/BMP/WebP · audio MP3/WAV/OGG/FLAC · vídeo MP4. El formato se detecta por el contenido del archivo (magic bytes).</li>
+  <li><b>Coincidencia</b>: el nombre de archivo se compara con la columna <code>id</code> o <code>filename</code> de <code>data</code> (se ignora la ruta). Se recorren todas las columnas BLOB independientemente del diseño de la tabla data.</li>
+  <li>Al hacer clic en una entrada de la tabla <code>data</code> se muestra la imagen/audio/vídeo original con controles de reproducción.</li>
+  <li>Si el módulo no tiene tabla <code>data</code>, aparece un enlace <b>"+ crear tabla data (imágenes/audio)"</b> en la barra lateral; al hacer clic crea el esquema estándar (<code>id, description, date, filename, content, thumbnail</code>).</li>
+  <li><b>Añadir imágenes/audio</b>: en la vista tabla haga clic en <b>"+ Añadir fila"</b> → escriba el nombre de archivo en <code>id</code>/<code>filename</code> (p. ej. <code>intro.mp3</code>) → elija el archivo con <b>"Elegir archivo…"</b> en <code>content</code> → Guardar. Después, <code>&lt;a href='intro.mp3'&gt;…&lt;/a&gt;</code> en el contenido lo reproduce.</li>
+</ul>
+
+<h3>3.5 Modo edición</h3>
+<ul>
+  <li><b>Módulos de Biblia</b>: botón <b>"Modo edición"</b> en la parte superior derecha de la vista de lectura → árbol de libro/capítulo/versículo en la barra lateral → haga clic en un versículo → "Editar" → el origen (con etiquetas GBF) se convierte en texto editable. <b>Guardar</b>/<b>Cancelar</b> después.</li>
+  <li><b>Otros módulos</b>: expanda una tabla o "Vista tabla" → <b>"Editar"</b> en cada fila → la fila pasa a edición de texto en línea.</li>
+  <li>En el formulario de edición, cada columna es un área de texto; la <b>casilla NULL</b> guarda NULL.</li>
+  <li><b>Edición de BLOB (imagen/audio)</b>: las columnas BLOB se sustituyen completas mediante <b>"Elegir archivo…"</b> o se vacían mediante <b>"Vaciar"</b>. Los archivos se guardan en base64 en la BD.</li>
+  <li><b>Añadir fila</b>: <b>"+ Añadir fila"</b> en la cabecera de la vista tabla → rellene el formulario en blanco y guarde para INSERTar una fila nueva. Se usa para añadir entradas de imagen/audio a la tabla <code>data</code>.</li>
+  <li><b>Insertar/eliminar entradas del diario</b>: la vista tabla de <code>journal</code> también admite añadir/insertar/eliminar. <b>"Insertar"</b> en cada fila inserta justo debajo; <b>"+ Añadir fila"</b> en la cabecera añade al <b>final</b> de la lista (las filas siguientes se desplazan automáticamente). <b>"Eliminar"</b> en cada fila borra entradas individuales. La columna <code>id</code> de <code>journal</code> es editable.</li>
+  <li><b>Tamaño del editor de contenido</b>: en el formulario de edición, las columnas de contenido — <code>journal.content</code>, <code>commentary.data</code>, <code>dictionary.data</code> — usan un cuadro grande (alto mín. 680px, fuente 16pt). La columna <code>Scripture</code> de la Biblia usa la mitad de tamaño.</li>
+  <li><b>Eliminar tabla data</b>: el enlace <b>"Eliminar tabla data"</b> de la entrada <code>data</code> de la barra lateral elimina toda la tabla; cada fila en la vista tabla tiene <b>"Eliminar"</b> para entradas individuales. Ambos requieren confirmación y se aplican a las tablas <code>data</code> y <code>journal</code>.</li>
+  <li><b>Ordenación de diccionarios</b>: las tablas con columnas <code>word</code> y <code>relativeorder</code> (diccionarios) muestran un botón <b>"Ordenar"</b> en la cabecera de la vista tabla. Tras la confirmación, las entradas se reordenan como se indica abajo y se reasigna <code>relativeorder</code> (se crea una copia de seguridad <code>.bak</code> en la primera ejecución).
+    <ul>
+      <li>Palabras normales: orden alfabético (sin distinguir mayúsculas) → números puros: orden numérico</li>
+      <li>Las entradas Strong se agrupan al final: bloque H → bloque G, numérico dentro (<code>G9 → G10</code>). Las variantes con sufijo como <code>G1061a</code> permanecen junto a su número.</li>
+      <li>Las demás columnas de cada fila (<code>data</code> etc.) se mueven con la fila, así que el contenido se conserva intacto.</li>
+      <li>Nota: algunos archivos <code>.dct</code> distribuidos (<code>strong-kr</code>, <code>한자사전</code> etc.) son archivos corruptos de 0 bytes y no pueden usar esta función. Ejemplos que funcionan: <code>HebGrkKo.dct.mybible</code>, <code>HebGrkEn.dct.mybible</code>.</li>
+    </ul>
+  </li>
+  <li><b>Ordenación de Biblia/comentarios</b>: la tabla <code>Bible</code> de los módulos de Biblia y la tabla <code>commentary</code> de los módulos de comentario muestran un botón <b>"Ordenar"</b> en la cabecera de la vista tabla (información: "Ordenar por libro/capítulo/versículo").
+    <ul>
+      <li>Biblia se ordena numéricamente por <code>Book → Chapter → Verse</code>; el comentario por <code>book → chapter → fromverse → toverse</code>. Orden numérico, no de texto — sin el problema de "capítulo 2 antes del capítulo 10".</li>
+      <li>La tabla se reconstruye físicamente, así que la vista tabla, la barra lateral y la búsqueda siguen el nuevo orden; el esquema e índices originales se restauran. Los valores <code>id</code> del comentario se reasignan desde 1 en el orden ordenado.</li>
+      <li>En una Biblia/comentario <b>ya ordenada</b>, el botón muestra "Ya ordenado por libro/capítulo/versículo.\nNo se necesita más ordenación." y el archivo no cambia.</li>
+      <li>Se crea una copia de seguridad <code>.bak</code> en la primera ejecución. Los propios valores clave no cambian; solo se mueve el orden de las filas.</li>
+    </ul>
+  </li>
+  <li><b>Sincronización de referencias (comentario)</b>: la cabecera de la vista tabla de la tabla <code>commentary</code> muestra un botón <b>"Sincronizar refs."</b>.
+    <ul>
+      <li>Las referencias bíblicas encontradas en las primeras 4 líneas del <code>data</code> de cada entrada actualizan <code>book/chapter/fromverse/toverse</code> para coincidir con la referencia.</li>
+      <li>Notaciones compatibles: coreana (<code>창 1:1</code>), inglesa (<code>Gen_1:1</code>, <code>Gen 1:1 to Gen 2:3</code>), japonesa (<code>創世記1章1節</code>, <code>1章1節から3章5節</code>), chino simplificado/tradicional (<code>创1:1</code>, <code>創世記1:1</code>), europea — alemán (<code>1Mose 1,1</code>), francés (<code>Genèse 1.1</code>), español/italiano/portugués/neerlandés (<code>Génesis 1:1</code> etc.), cirílico ruso (<code>Бытие 1:1</code>, <code>Ин 3:16</code>), y sin libro <code>1:1-31</code> (usa el libro de la fila). Los separadores de capítulo/versículo incluyen <code>:</code> <code>.</code> <code>,</code> <code>：</code> y el estilo <code>1章1節</code>.</li>
+      <li>Las referencias que abarcan capítulos dividen la fila por capítulo, copiando el mismo <code>data</code> en cada una. Los capítulos intermedios reciben from=1, to=último versículo de ese capítulo; el último capítulo usa el versículo final de la referencia. El conteo de últimos versículos procede de una Biblia <code>.bbl</code> en la misma carpeta si existe, si no, de recuentos estándar integrados.</li>
+      <li>Los módulos que guardan <code>data</code> idéntico por capítulo (p. ej. Meyer) no se dividen; cada fila recibe solo el fragmento de referencia de su propio capítulo.</li>
+      <li>Se crea una copia de seguridad <code>.bak</code> en la primera ejecución. Después se muestra un recuento de "actualizadas/divididas/omitidas" en un aviso.</li>
+    </ul>
+  </li>
+  <li><b>Inserción de etiquetas de palabras de Jesús (FR)</b>: en el modo edición, la barra lateral de todos los módulos de Biblia muestra un enlace rojo <b>"Insertar etiqueta de palabras de Jesús"</b>. Al hacer clic aparece una ventana de confirmación y, al confirmar, se escanean todos los versículos del Nuevo Testamento (libros 40–66) para detectar las palabras de Jesús e insertar las etiquetas <code>&lt;FR&gt;…&lt;/FR&gt;</code>. En la primera ejecución se crea automáticamente una copia de seguridad <code>.bak</code>.
+    <ul>
+      <li><b>Detección de discurso entre comillas</b>: admite todas las convenciones de comillas por idioma — coreano/inglés <code>"…"</code>, alemán <code>„…“</code>/<code>„…”</code>, francés/ruso <code>«…»</code>, japonés <code>「…」</code>. En textos que ya contienen etiquetas, la detección se realiza sobre el texto sin las etiquetas e inserta en la posición original exacta.</li>
+      <li><b>Expresiones de habla en coreano</b>: en traducciones sin comillas como <code>개역개정</code>, se reconocen las formas <code>예수께서 … 이르시되/가라사대/말씀하시되</code> y las terminaciones <code>하시니라/하시니/하시더라/이르시니라/말씀하시니라</code>. También se reconoce aunque haya un predicado entre el sujeto y el verbo de habla.</li>
+      <li><b>Textos de estilo del AT y discursos que continúan en el versículo siguiente</b>: las traducciones antiguas como KJV no usan comillas, así que se detectan mediante patrones de habla como <code>Jesus/Iesus … saith/said/saying/spake/answereth/prayed</code>, <code>he said/saith</code>, <code>Verily I say</code>, <code>pray yee</code>, etc. Si el discurso no se cierra al final del versículo, se considera que continúa en el siguiente y se envuelven los versículos consecutivos (máx. 25), deteniéndose ante una señal narrativa (por idioma). Ej.: el Padre Nuestro en KJV Mt 6:9–15, la Gran Comisión en Lutero Mt 28:18–20.</li>
+      <li><b>Los versículos que ya tienen etiquetas se omiten.</b> Al terminar se muestra un aviso con el resultado "N versículos, M secciones".</li>
+      <li><b>Asignación manual</b>: en el modo edición, el botón <b>"Palabras de Jesús"</b> de la página de la fila (versículo) de Bible envuelve todo el versículo en <code>&lt;FR&gt;…&lt;/FR&gt;</code> (muestra un aviso si ya existe). Úselo para complementos de versículos que la detección automática no reconozca.</li>
+      <li>La detección automática es una heurística por idioma, por lo que puede haber falsos positivos/omisiones. Puede incluir palabras de otros (discípulos, fariseos, etc.) o texto narrativo; verifique el resultado y corrija versículos individuales con el botón por versículo.</li>
+      <li>Las etiquetas <code>&lt;FR&gt;</code> se muestran en <b>rojo</b> en la aplicación (estilo MySword existente).</li>
+    </ul>
+  </li>
+  <li><b>Sustitución de palabras (solo Biblias en coreano)</b>: solo se muestra en la barra lateral del modo edición de los módulos de Biblia en coreano.
+    <ul>
+      <li><b>Sustitución solo en pantalla</b>: dos casillas — <code>여호와</code>↔<code>야훼</code> (Antiguo Testamento) y <code>세례</code>↔<code>침례</code> (Nuevo Testamento) — que se activan/desactivan por separado. Al activarlas en el modo edición (no en la vista de lectura), se aplican temporalmente al texto mostrado a partir de entonces, sin modificar el archivo. La configuración se guarda y se mantiene tras reiniciar.</li>
+      <li><b>Aplicación global</b>: al pulsar el enlace <b>"Aplicar reemplazo a toda la Biblia"</b> de la barra lateral, la ventana de confirmación muestra <b>solo los elementos marcados</b>. Si marca ambos, se aplican AT+NT; si marca uno, solo ese ámbito; si no marca ninguno, la ventana de aviso muestra <b>solo el botón Cancelar</b> y no se puede aplicar.</li>
+      <li>Tras la confirmación, todas las versículos de la tabla <code>Bible</code> se actualizan permanentemente con UPDATE (se crea una copia de seguridad <code>.bak</code> en la primera ejecución). Al terminar se muestra el aviso "N versículos actualizados, M palabras reemplazadas".</li>
+      <li><b>Regla de notas al pie</b>: cuando una palabra del texto y su nota al pie usan formas opuestas (p. ej. texto <code>세례</code> + nota <code>혹은 침례</code>/<code>헬. 침례</code>), la nota se ajusta a la <b>palabra del texto antes de la sustitución</b> — si el texto pasa a <code>침례</code>, la nota pasa a <code>혹은 세례</code>. Se aplica tanto a las notas dentro de las etiquetas <code>&lt;RF q=①&gt;…&lt;Rf&gt;</code> como a las notas entre paréntesis en línea como <code>(혹은 침례)</code>.</li>
+    </ul>
+  </li>
+  <li><b>Editor de tablas en el contenido</b>: un botón <b>"Insertar/editar tabla"</b> aparece solo en la columna HTML del contenido de cada módulo.
+    <ul>
+      <li>Libro/diario/mapa: <code>journal.content</code> · comentario: <code>commentary.data</code> · diccionario: <code>dictionary.data</code> · Biblia: <code>Bible.Scripture</code></li>
+      <li>Al hacer clic se abre el editor de tablas. Haga clic en las celdas para escribir contenido (se permiten etiquetas HTML), cambie el tamaño con <b>＋ Fila/－ Fila/＋ Columna/－ Columna</b>, y luego <b>Insertar</b> coloca la tabla en el cursor.</li>
+      <li>Coloque el cursor dentro de una <code>&lt;table&gt;</code&gt; existente y haga clic en el botón para cargar esa tabla; <b>Reemplazar</b> actualiza solo esa tabla.</li>
+      <li>El resultado es una tabla HTML normal dentro del contenido del módulo — sin relación con las tablas de la BD.</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>3.6 Impresión</h3>
+<ul>
+  <li><b>Imprimir(&amp;P)</b> o <b>Ctrl+P</b> → se abre una <b>ventana de vista previa de impresión</b> que muestra el documento en grande.</li>
+  <li>En la vista previa elija <b>fuente</b> (Malgun Gothic/Gulim/Dotum/Batang/Gungsuh/serif/sans-serif) y <b>tamaño</b> (10–20 pt); la elección también se aplica a la impresión real. La configuración se guarda automáticamente.</li>
+  <li>Solo el botón <b>Imprimir</b> de la ventana de vista previa abre el diálogo de impresión real. Al cerrar la ventana se cierra la vista previa.</li>
+</ul>
+
+<h2>4. Precauciones de edición</h2>
+<div class="warn">
+<b>Las ediciones se guardan directamente en el archivo .mybible original.</b> Se crea una copia de seguridad automática antes de guardar, pero para módulos importantes mantenga una copia manual.
+</div>
+<ul>
+  <li><b>Copia de seguridad automática</b>: en el primer guardado de cada módulo se crea <code>filename.mybible.bak</code> en la misma carpeta. Los guardados posteriores no la sobrescriben.</li>
+  <li><b>Columnas de solo lectura</b>: las siguientes columnas no se pueden editar (protección de estructura).
+    <ul>
+      <li>Todas las tablas: familia <code>rowid</code> (<code>_rowid_</code>, <code>oid</code> incluidos)</li>
+      <li>Todas las tablas excepto <code>journal</code>: <code>id</code> (<code>id</code> sigue siendo editable al añadir una fila nueva — protege los identificadores existentes; los <code>id</code> existentes de <code>journal</code> también son editables)</li>
+      <li>Tabla <code>Bible</code> de Biblia: <code>Book</code>, <code>Chapter</code>, <code>Verse</code></li>
+      <li><code>relativeorder</code> es editable en todas las tablas.</li>
+    </ul>
+  </li>
+  <li><b>Atributo de solo lectura del archivo</b>: si un archivo de módulo tiene el atributo de solo lectura de Windows, se quita automáticamente al guardar.</li>
+  <li><b>Edición del texto bíblico</b>: la columna <code>Scripture</code> almacena etiquetas GBF en crudo. Si solo introduce texto plano puede perder formato (negrita, furigana); conserve las etiquetas originales al editar.</li>
+  <li><b>Conversión de tipos</b>: introduzca solo números en columnas INT/REAL; una entrada no numérica se guarda como texto y puede corromper el tipo.</li>
+  <li><b>BLOB</b>: los BLOB de imagen/audio no se editan como texto — sustituya el archivo completo con "Elegir archivo…". Compatibles: JPEG/PNG/GIF/BMP/WebP, MP3/WAV/OGG/FLAC/MP4 etc. Los archivos grandes hacen crecer la BD — tenga cuidado.</li>
+  <li><b>Referencias de la tabla data</b>: <code>&lt;img src&gt;</code>/<code>&lt;a href&gt;</code> del contenido deben coincidir con <code>id</code> o <code>filename</code> en <code>data</code> para mostrarse. Renombrar un archivo requiere actualizar también la referencia del contenido.</li>
+  <li><b>FTS del diario</b>: editar <code>journal.content</code> reconstruye automáticamente el índice de búsqueda <code>journalFTS</code>.</li>
+  <li><b>Compatibilidad de módulos</b>: no mantenga el mismo archivo abierto en MySword mientras edita — los guardados son UPDATEs directos de SQLite y pueden entrar en conflicto con la caché de MySword.</li>
+</ul>
+
+<h2>5. Solución de problemas</h2>
+<table>
+  <tr><th>Síntoma</th><th>Comprobación</th></tr>
+  <tr><td>"No se puede inicializar la pantalla WebView2" / "Dll was not found"</td><td>Suele deberse a archivos de la aplicación que faltan, no a un problema de WebView2 Runtime. <b>Reinstale con el último archivo de instalación</b>. Si persiste, compruebe si el antivirus bloquea la extracción en la carpeta temporal. (Los instaladores antiguos carecían de las DLL del programa.)</td></tr>
+  <tr><td>El archivo no se abre</td><td>Los archivos que no son SQLite se muestran en el visor de texto. Compruebe que la extensión sea <code>.mybible</code>.</td></tr>
+  <tr><td>El número Strong no muestra diccionario</td><td>Compruebe que exista un <code>.dct.mybible</code> en la misma carpeta y que se haya elegido un diccionario con "Diccionario(&amp;D)".</td></tr>
+  <tr><td>Mapas/imágenes no visibles</td><td>Compruebe que la tabla <code>data</code> del módulo contiene BLOB de imagen. Solo se admiten PNG/JPEG/GIF/BMP/WebP.</td></tr>
+</table>
+
+<h2>6. Varios</h2>
+<ul>
+  <li>La elección de tema, la selección de diccionario Strong y la fuente/tamaño de impresión persisten entre reinicios.</li>
+  <li>Todo funciona localmente; no se necesita conexión a internet.</li>
+  <li>La asociación de archivos se aplica solo al usuario actual (HKCU) y no requiere derechos de administrador.</li>
+</ul>
+
+<p class="small" style="margin-top:30px;border-top:1px solid #ccc;padding-top:8px">
+Manual de usuario de MySword Viewer
+</p>
+
+</body>
+</html>

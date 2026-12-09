@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>MySword Viewer 使用手冊</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Segoe UI","Nirmala UI","Yu Gothic UI",sans-serif;
+         color:#1a1a1a; font-size:10.5pt; line-height:1.75; }
+  h1 { font-size:22pt; border-bottom:3px solid #2b5f8f; padding-bottom:8px; color:#1d3a5f; }
+  h2 { font-size:14pt; color:#1d3a5f; border-left:5px solid #2b5f8f; padding-left:10px; margin-top:26px; }
+  h3 { font-size:11.5pt; color:#333; margin-top:16px; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:9.5pt; }
+  th,td { border:1px solid #999; padding:5px 9px; text-align:left; vertical-align:top; }
+  th { background:#e8eef5; }
+  code { background:#f0f0f0; padding:1px 5px; border-radius:3px; font-size:9.5pt; }
+  .note { background:#fff8e6; border:1px solid #e0c060; border-radius:6px; padding:10px 14px; margin:12px 0; }
+  .warn { background:#fdeeee; border:1px solid #d08080; border-radius:6px; padding:10px 14px; margin:12px 0; }
+  ul,ol { margin:6px 0 6px 4px; padding-left:22px; }
+  li { margin:3px 0; }
+  .small { color:#666; font-size:9pt; }
+</style>
+</head>
+<body>
+
+<h1>MySword Viewer 使用手冊</h1>
+<p class="small">Windows 專用 MySword 模組（.mybible）檢視器 · 基於 WebView · 離線可用</p>
+
+<h2>1. 快速入門</h2>
+<ul>
+  <li><b>檔案關聯</b>：首次執行時會顯示歡迎畫面。請點擊工具列上的 <b>「檔案關聯(&amp;R)」</b>，將 <code>.mybible</code> 檔案與本程式關聯 — 之後即可在檔案總管中按兩下或按 Enter 開啟。</li>
+  <li><b>直接開啟</b>：使用 <b>「開啟(&amp;O)」</b> 按鈕，或將檔案直接拖曳到視窗上。</li>
+  <li><b>命令列</b>：<code>MySwordViewer.exe file.mybible</code></li>
+  <li><b>語言</b>：在工具列的語言選擇框中可選擇 <b>English（預設）· 한국어 · 日本語 · Deutsch · Français · Español · Русский · 简体中文 · 繁體中文</b>。程式首次執行時會自動偵測 Windows 介面語言，您的選擇會被儲存供下次使用。作者：Guiewoo Lee, Berlin, Germany · Version 3.0</li>
+</ul>
+
+<h2>2. 支援的模組格式</h2>
+<table>
+  <tr><th>副檔名</th><th>類型</th><th>顯示方式</th></tr>
+  <tr><td><code>.bbl.mybible</code></td><td>聖經</td><td>書卷/章/節閱讀檢視 + 表格檢視</td></tr>
+  <tr><td><code>.cmt.mybible</code></td><td>註釋</td><td>書卷→章→條目側邊欄</td></tr>
+  <tr><td><code>.dct.mybible</code></td><td>詞典</td><td>條目清單 + 搜尋</td></tr>
+  <tr><td><code>.bok.mybible</code></td><td>書籍/靈修/地圖</td><td>日誌條目 + 圖片</td></tr>
+  <tr><td><code>.jor.mybible</code></td><td>日誌</td><td>條目清單</td></tr>
+  <tr><td><code>.map.mybible</code></td><td>地圖</td><td>表格瀏覽</td></tr>
+</table>
+<p class="small">* 非 SQLite 檔案在可行時會以文字顯示。</p>
+
+<h2>3. 功能</h2>
+
+<h3>3.1 閱讀</h3>
+<ul>
+  <li><b>聖經模組</b>：在頂部選擇書卷/章節，用 ◀ ▶ 切換章節。支援節號、振假名（ruby）、原文對照行文（interlinear）、Strong 編號、詞形/文法資訊，以及交叉引用連結。</li>
+  <li><b>連結在新視窗開啟</b>：內文/註釋/詞典中的聖經引用連結、Strong 編號連結和項目連結點擊後會在<b>新視窗</b>開啟（可繼續追蹤連結）。外部 <code>http</code>/<code>https</code> 連結會在預設瀏覽器開啟，應用程式視窗會自動最小化。</li>
+  <li><b>相對引用連結</b>：不帶書卷名稱的引用——<code>3:16</code>、<code>3장 16절</code>——遵循<b>目前顯示的書卷</b>。僅有節號的引用——<code>16절</code>、<code>:16</code>、<code>V. 16</code>——遵循<b>目前書卷與章節</b>。在有書卷/章節欄位的列中（註釋、詞典條目等）使用該列自身的書卷與章節。</li>
+  <li><b>對照行文模組</b>（例如 新改訳_インターリニア、원전분해）：原文/Strong/音譯/翻譯/釋義/文法（<code>&lt;E&gt;&lt;small&gt;</code>）以卡片形式顯示。</li>
+  <li><b>希伯來文/亞蘭文</b>：由右至左（RTL）顯示，依照舊約/新約 RTL 設定（詳情中的 RightToLeftOT/NT）。</li>
+  <li><b>主題</b>：工具列提供 Dark / Light / Sepia。</li>
+</ul>
+
+<h3>3.2 側邊欄與搜尋</h3>
+<ul>
+  <li>左側邊欄列出模組的各表格。點擊表格可展開；點擊條目即可在主視窗顯示。</li>
+  <li>書卷/章節節點與表格可以<b>收合/展開</b>（點擊三角形標記）。</li>
+  <li>每個表格頂部的 <b>「表格檢視」</b> 會以網格顯示各列；用 <b>上一頁/下一頁</b> 翻頁。</li>
+  <li>在搜尋框中輸入文字即可搜尋所有表格的條目（300 毫秒延遲）。</li>
+</ul>
+
+<h3>3.3 Strong 編號詞典</h3>
+<ul>
+  <li>點擊文中/註釋中的 Strong 編號（H1234、G5678），程式會自動搜尋同一資料夾中的 <code>.dct.mybible</code> 詞典並顯示<b>新的詞典視窗</b>（每次點擊都會開啟新視窗）。</li>
+  <li>若有多個詞典，會出現選擇器；可用 <b>「指定詞典(&amp;D)」</b> 預先指定（本次工作階段有效）。</li>
+</ul>
+
+<h3>3.4 地圖/圖片模組</h3>
+<ul>
+  <li><code>.bok.mybible</code> 地圖模組（例如 Historischer-Bibelatlas）由 <code>journal</code> 內容與 <code>data</code> 表中的圖片組成。</li>
+  <li>內容中的 <code>&lt;img src='1.jpg'&gt;</code> 參照會自動轉換為實際圖片（JPEG/PNG/GIF/BMP/WebP）。</li>
+  <li><code>&lt;a href='file.mp3'&gt;…&lt;/a&gt;</code> 等連結若與 <code>data</code> 表中的音訊/影片相符，會轉換為 <b>播放控制項</b>。（連結必須以 <code>&lt;/a&gt;</code> 結束。）</li>
+  <li><b>支援格式</b>：圖片 JPEG/PNG/GIF/BMP/WebP · 音訊 MP3/WAV/OGG/FLAC · 影片 MP4。格式由檔案內容（magic bytes）偵測。</li>
+  <li><b>比對方式</b>：以檔名與 <code>data</code> 表的 <code>id</code> 或 <code>filename</code> 欄位比對（忽略路徑）。不論 data 表的欄位配置為何，所有 BLOB 欄位都會被掃描。</li>
+  <li>點擊 <code>data</code> 表條目可顯示原始圖片/音訊/影片及播放控制項。</li>
+  <li>若模組沒有 <code>data</code> 表，側邊欄會出現 <b>「+ 建立 data 表（圖片/音訊）」</b> 連結；點擊即會建立標準結構（<code>id, description, date, filename, content, thumbnail</code>）。</li>
+  <li><b>新增圖片/音訊</b>：在表格檢視中點擊 <b>「+ 新增列」</b> → 在 <code>id</code>/<code>filename</code> 填入檔名（例如 <code>intro.mp3</code>）→ 在 <code>content</code> 中透過 <b>「選擇檔案…」</b> 選取檔案 → 儲存。之後內容中的 <code>&lt;a href='intro.mp3'&gt;…&lt;/a&gt;</code> 即可播放。</li>
+</ul>
+
+<h3>3.5 編輯模式</h3>
+<ul>
+  <li><b>聖經模組</b>：閱讀檢視右上角的 <b>「編輯模式」</b> 按鈕 → 側邊欄出現書卷/章節/節點樹 → 點擊某節 → 「編輯」→ 原始內容（含 GBF 標籤）變成可編輯的文字。之後可 <b>「儲存」</b>/<b>「取消」</b>。</li>
+  <li><b>其他模組</b>：展開表格或「表格檢視」→ 每列的 <b>「編輯」</b> → 該列切換為行內文字編輯。</li>
+  <li>在編輯表單中，每個欄位都是文字區域；<b>NULL 勾選框</b> 可儲存 NULL 值。</li>
+  <li><b>BLOB（圖片/音訊）編輯</b>：BLOB 欄位透過 <b>「選擇檔案…」</b> 整體取代，或透過 <b>「清空」</b> 設為 NULL。檔案以 base64 編碼儲存在資料庫中。</li>
+  <li><b>新增列</b>：表格檢視的表頭有 <b>「+ 新增列」</b> → 填寫空白表單並儲存即可 INSERT 新列。用於為 <code>data</code> 表新增圖片/音訊條目。</li>
+  <li><b>日誌項目插入/刪除</b>：<code>journal</code> 表的表格檢視同樣支援新增/插入/刪除。每列的 <b>「下方插入」</b> 會插入到該列正下方；標題列的 <b>「+ 新增列」</b> 會加到清單<b>末端</b>（後續列自動順移）。每列的 <b>「刪除項目」</b> 可單獨刪除。<code>journal</code> 的 <code>id</code> 欄位可編輯。</li>
+  <li><b>內文編輯框大小</b>：編輯表單中，內文欄位——<code>journal.content</code>、<code>commentary.data</code>、<code>dictionary.data</code>——使用大型輸入框（最小高度 680px，字級 16pt）。聖經 <code>Scripture</code> 欄位為其一半大小。</li>
+  <li><b>刪除 data 表</b>：側邊欄 <code>data</code> 條目上的 <b>「刪除 data 表」</b> 連結可刪除整個表格；表格檢視中每列都有 <b>「刪除項目」</b> 可單獨刪除。兩者都需確認，且適用於 <code>data</code> 和 <code>journal</code> 表。</li>
+  <li><b>詞典排序</b>：具備 <code>word</code> 和 <code>relativeorder</code> 欄位的表格（詞典）會在表格檢視表頭顯示 <b>「排序」</b> 按鈕。確認後，條目會依下述規則重新排列並重新指派 <code>relativeorder</code>（首次執行時會建立 <code>.bak</code> 備份）。
+    <ul>
+      <li>一般單字：字母順序（不區分大小寫）→ 純數字：數值順序</li>
+      <li>Strong 條目排在最後，分組顯示：H 區塊 → G 區塊，各區塊內按數值排序（<code>G9 → G10</code>）。<code>G1061a</code> 等後綴變體會緊接在其所屬編號之後。</li>
+      <li>每列的其他欄位（<code>data</code> 等）會隨列一起移動，內容保持完整。</li>
+      <li>注意：部分流傳的 <code>.dct</code> 檔案（<code>strong-kr</code>、<code>한자사전</code> 等）是已損毀的 0 位元組檔案，無法使用此功能。可用範例：<code>HebGrkKo.dct.mybible</code>、<code>HebGrkEn.dct.mybible</code>。</li>
+    </ul>
+  </li>
+  <li><b>聖經/註釋排序</b>：聖經模組的 <code>Bible</code> 表與註釋模組的 <code>commentary</code> 表會在表格檢視表頭顯示 <b>「排序」</b> 按鈕（提示：「按書/章/節排序」）。
+    <ul>
+      <li>聖經表依 <code>Book → Chapter → Verse</code> 數值排序；註釋表依 <code>book → chapter → fromverse → toverse</code> 排序。使用數值順序而非字串順序 — 不會出現「第 2 章排在第 10 章前」的問題。</li>
+      <li>表格會實際重建，因此表格檢視、側邊欄與搜尋都會依新順序顯示；原有結構與索引會保留。註釋表的 <code>id</code> 值會依排序結果從 1 重新編號。</li>
+      <li>對於<b>已排序</b>的聖經/註釋，按鈕會顯示「已按書/章/節排序。無需再次排序。」且檔案不會變更。</li>
+      <li>首次執行時會建立 <code>.bak</code> 備份。鍵值本身不會改變；僅調整列的順序。</li>
+    </ul>
+  </li>
+  <li><b>引用同步（註釋）</b>：<code>commentary</code> 表的表格檢視表頭顯示 <b>「同步引用」</b> 按鈕。
+    <ul>
+      <li>在每條目 <code>data</code> 前 4 行中偵測到的聖經引用，會更新 <code>book/chapter/fromverse/toverse</code> 使其符合引用。</li>
+      <li>支援的記法：韓文（<code>창 1:1</code>）、英文（<code>Gen_1:1</code>、<code>Gen 1:1 to Gen 2:3</code>）、日文（<code>創世記1章1節</code>、<code>1章1節から3章5節</code>）、中文簡體/繁體（<code>创1:1</code>、<code>創世記1:1</code>）、歐洲語言 — 德文（<code>1Mose 1,1</code>）、法文（<code>Genèse 1.1</code>）、西班牙文/義大利文/葡萄牙文/荷蘭文（<code>Génesis 1:1</code> 等）、俄文西里爾字母（<code>Бытие 1:1</code>、<code>Ин 3:16</code>），以及不含書卷名的 <code>1:1-31</code>（使用該列的書卷）。章/節分隔符包括 <code>:</code> <code>.</code> <code>,</code> <code>：</code> 及 <code>1章1節</code> 式寫法。</li>
+      <li>跨章引用會依章節拆分列，並將相同的 <code>data</code> 複製到各列。中間章節的 from=1、to=該章最後一節；最後一章使用引用的結束節。最後一節的節數取自同資料夾中如有 <code>.bbl</code> 聖經則使用其值，否則使用內建標準節數。</li>
+      <li>每章儲存相同 <code>data</code> 的模組（例如 Meyer）不會被拆分；每列僅取得屬於本章的引用片段。</li>
+      <li>首次執行時會建立 <code>.bak</code> 備份。完成後會以提示視窗顯示「更新/拆分/略過」數量。</li>
+    </ul>
+  </li>
+  <li><b>插入耶穌話語標籤（FR）</b>：所有聖經模組的編輯模式側邊欄會顯示紅色的 <b>「插入耶穌話語標籤」</b> 連結。點擊後出現確認視窗，確認後會掃描新約（第 40–66 卷）全部經節，偵測耶穌的話語並插入 <code>&lt;FR&gt;…&lt;/FR&gt;</code> 標籤。首次執行時會自動建立 <code>.bak</code> 備份。
+    <ul>
+      <li><b>引號對話偵測</b>：支援各語言的引號規範——韓文/英文 <code>"…"</code>、德文 <code>„…“</code>/<code>„…”</code>、法文/俄文 <code>«…»</code>、日文 <code>「…」</code>。內容中已混入標籤時，也會以排除標籤後的文字為準進行偵測，並精確插入於原位置。</li>
+      <li><b>韓文話語表達</b>：對於沒有引號的譯本（如 개역개정），可識別 <code>예수께서 … 이르시되/가라사대/말씀하시되</code> 這類形式，以及 <code>하시니라/하시니/하시더라/이르시니라/말씀하시니라</code> 等句尾。主語與發話動詞之間夾有述語時也能識別。</li>
+      <li><b>舊約體・延續至下一節的話語</b>：KJV 等古老譯本沒有引號，因此改以 <code>Jesus/Iesus … saith/said/saying/spake/answereth/prayed</code>、<code>he said/saith</code>、<code>Verily I say</code>、<code>pray yee</code> 等話語模式偵測。若發話未在該節結束，則判斷為延續至下一節，將連續節一併包裹（最多 25 節）；一旦出現敘述訊號（各語言）即停止。例如 KJV 太 6:9–15 主禱文、路德聖經（馬太福音 28:18–20）大使命。</li>
+      <li><b>已有標籤的節會略過。</b>完成後會顯示「N 個節、M 個區間」的結果提示視窗。</li>
+      <li><b>手動指定</b>：在編輯模式中按下 Bible 列（節）頁面的 <b>「耶穌話語」</b> 按鈕，該節整節會被 <code>&lt;FR&gt;…&lt;/FR&gt;</code> 包裹（若已有則顯示提示）。適用於補充自動偵測不到的節。</li>
+      <li>自動偵測是各語言的啟發式規則，可能有誤判/遺漏。結果可能包含他人（門徒、法利賽人等）的話語或敘述句，請確認結果，並用逐節按鈕個別修正。</li>
+      <li><code>&lt;FR&gt;</code> 標籤在應用程式中會顯示為<b>紅色</b>（既有 MySword 風格）。</li>
+    </ul>
+  </li>
+  <li><b>替換用字（韓文聖經專用）</b>：僅在韓文聖經模組的編輯模式側邊欄顯示。
+    <ul>
+      <li><b>顯示用替換</b>：有 2 個勾選框——<b><code>여호와↔야훼</code>（舊約）</b> 與 <b><code>세례↔침례</code>（新約）</b> 可分別開關。在編輯模式中開啟時，之後顯示的經文會暫時套用；檔案本身不會改變。設定會儲存，重啟後仍然保留。</li>
+      <li><b>全部套用</b>：點擊側邊欄的 <b>「對全部聖經套用替換」</b> 連結，確認視窗中僅顯示<b>已勾選的項目</b>。兩者都勾選則舊約+新約全部套用；只勾一個則僅套用該範圍；兩者都沒勾選時，警告視窗只會顯示<b>取消按鈕</b>，無法套用。</li>
+      <li>確認後會對整個 <code>Bible</code> 表的所有節執行永久 UPDATE（首次執行時會建立 <code>.bak</code> 備份）。完成後會顯示「N 個節已更新、M 個詞已替換」的提示。</li>
+      <li><b>註腳規則</b>：當正文的詞與註腳指向相反表記時（例如正文 <code>세례</code> + 註腳 <code>혹은 침례</code>/<code>헬. 침례</code>），註腳會配合<b>替換前正文的詞</b>——正文改為 <code>침례</code> 時，註腳會變成 <code>혹은 세례</code>。此規則適用於 <code>&lt;RF q=①&gt;…&lt;Rf&gt;</code> 標籤內的註腳，以及 <code>(혹은 침례)</code> 這類行內括號註腳。</li>
+    </ul>
+  </li>
+  <li><b>內容內表格編輯器</b>：<b>「插入/編輯表格」</b> 按鈕僅出現在各模組的內容 HTML 欄位上。
+    <ul>
+      <li>書籍/日誌/地圖：<code>journal.content</code> · 註釋：<code>commentary.data</code> · 詞典：<code>dictionary.data</code> · 聖經：<code>Bible.Scripture</code></li>
+      <li>點擊該按鈕即可開啟表格編輯器。點擊儲存格輸入內容（允許 HTML 標籤），用 <b>＋ 列/－ 列/＋ 欄/－ 欄</b> 調整行列數，再按 <b>插入</b> 即可將表格插入游標位置。</li>
+      <li>將游標置於既有的 <code>&lt;table&gt;</code&gt; 內再點擊按鈕，可載入該表格；<b>取代</b> 僅更新該表格。</li>
+      <li>產生的結果是模組內容中的普通 HTML 表格 — 與資料庫表格無關。</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>3.6 列印</h3>
+<ul>
+  <li>點擊 <b>列印(&amp;P)</b> 或 <b>Ctrl+P</b> → 開啟 <b>列印預覽視窗</b>，以大字顯示文件。</li>
+  <li>在預覽視窗中可選擇 <b>字型</b>（Malgun Gothic/Gulim/Dotum/Batang/Gungsuh/serif/sans-serif）與 <b>大小</b>（10–20 pt）；選擇同樣適用於實際列印。設定會自動儲存。</li>
+  <li>只有預覽視窗的 <b>列印</b> 按鈕才會開啟真正的列印對話框。關閉視窗即關閉預覽。</li>
+</ul>
+
+<h2>4. 編輯注意事項</h2>
+<div class="warn">
+<b>編輯內容會直接儲存到原始 .mybible 檔案。</b>儲存前會自動建立備份，但重要模組仍建議手動保留一份副本。
+</div>
+<ul>
+  <li><b>自動備份</b>：每個模組首次儲存時，會在同一資料夾建立 <code>filename.mybible.bak</code>。之後的儲存不會覆寫它。</li>
+  <li><b>唯讀欄位</b>：以下欄位不可編輯（結構保護）。
+    <ul>
+      <li>所有表格：<code>rowid</code> 系列（含 <code>_rowid_</code>、<code>oid</code>）</li>
+      <li><code>journal</code> 以外的所有表格：<code>id</code>（新增列時 <code>id</code> 仍可編輯——保護既有識別碼；<code>journal</code> 既有列的 <code>id</code> 也可編輯）</li>
+      <li>聖經模組的 <code>Bible</code> 表：<code>Book</code>、<code>Chapter</code>、<code>Verse</code></li>
+      <li><code>relativeorder</code> 在所有表格中皆可編輯。</li>
+    </ul>
+  </li>
+  <li><b>檔案唯讀屬性</b>：若模組檔案帶有 Windows 唯讀屬性，儲存時會自動解除。</li>
+  <li><b>聖經本文編輯</b>：<code>Scripture</code> 欄位儲存原始 GBF 標籤。只輸入純文字可能導致格式（粗體、振假名）遺失；編輯時請保留原始標籤。</li>
+  <li><b>型別轉換</b>：INT/REAL 欄位請只輸入數字；非數值輸入會被存為文字，可能破壞型別。</li>
+  <li><b>BLOB</b>：圖片/音訊 BLOB 不以文字方式編輯 — 請透過「選擇檔案…」整體取代。支援格式：JPEG/PNG/GIF/BMP/WebP、MP3/WAV/OGG/FLAC/MP4 等。大型檔案會使資料庫變大 — 請謹慎。</li>
+  <li><b>data 表參照</b>：內容中的 <code>&lt;img src&gt;</code>/<code>&lt;a href&gt;</code> 必須與 <code>data</code> 表的 <code>id</code> 或 <code>filename</code> 相符才能顯示。重新命名檔案時也需同步更新內容中的參照。</li>
+  <li><b>日誌 FTS</b>：編輯 <code>journal.content</code> 會自動重建 <code>journalFTS</code> 搜尋索引。</li>
+  <li><b>模組相容性</b>：編輯時請勿在 MySword 本身中開啟同一檔案 — 儲存是直接的 SQLite UPDATE，可能與 MySword 的快取衝突。</li>
+</ul>
+
+<h2>5. 疑難排解</h2>
+<table>
+  <tr><th>症狀</th><th>檢查項目</th></tr>
+  <tr><td>「無法初始化 WebView2 畫面」/「找不到 DLL」</td><td>這通常是應用程式檔案遺失，而非 WebView2 Runtime 問題。<b>請使用最新的安裝檔重新安裝</b>。若仍存在，請檢查防毒軟體是否阻擋了暫存資料夾中的解壓縮。（舊版安裝程式缺少程式 DLL。）</td></tr>
+  <tr><td>檔案無法開啟</td><td>非 SQLite 檔案會在文字檢視器中顯示。請確認副檔名為 <code>.mybible</code>。</td></tr>
+  <tr><td>點擊 Strong 編號無詞典顯示</td><td>請確認同一資料夾中存在 <code>.dct.mybible</code>，且已透過「指定詞典(&amp;D)」選擇詞典。</td></tr>
+  <tr><td>地圖/圖片無法顯示</td><td>請確認模組的 <code>data</code> 表中包含圖片 BLOB。僅支援 PNG/JPEG/GIF/BMP/WebP。</td></tr>
+</table>
+
+<h2>6. 其他</h2>
+<ul>
+  <li>主題選擇、Strong 詞典指定，以及列印字型/大小在重新啟動後仍會保留。</li>
+  <li>所有功能皆在本機執行；不需要網際網路連線。</li>
+  <li>檔案關聯僅套用於目前使用者（HKCU），無需系統管理員權限。</li>
+</ul>
+
+<p class="small" style="margin-top:30px;border-top:1px solid #ccc;padding-top:8px">
+MySword Viewer 使用手冊
+</p>
+
+</body>
+</html>

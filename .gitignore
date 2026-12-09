@@ -1,0 +1,9 @@
+﻿bin/
+obj/
+publish/
+publish-single/
+installer/*.exe
+*.user
+html_dump.txt
+_tmp_*.py
+TestHarness/

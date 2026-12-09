@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>MySword Viewer Benutzerhandbuch</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Segoe UI","Nirmala UI","Yu Gothic UI",sans-serif;
+         color:#1a1a1a; font-size:10.5pt; line-height:1.75; }
+  h1 { font-size:22pt; border-bottom:3px solid #2b5f8f; padding-bottom:8px; color:#1d3a5f; }
+  h2 { font-size:14pt; color:#1d3a5f; border-left:5px solid #2b5f8f; padding-left:10px; margin-top:26px; }
+  h3 { font-size:11.5pt; color:#333; margin-top:16px; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:9.5pt; }
+  th,td { border:1px solid #999; padding:5px 9px; text-align:left; vertical-align:top; }
+  th { background:#e8eef5; }
+  code { background:#f0f0f0; padding:1px 5px; border-radius:3px; font-size:9.5pt; }
+  .note { background:#fff8e6; border:1px solid #e0c060; border-radius:6px; padding:10px 14px; margin:12px 0; }
+  .warn { background:#fdeeee; border:1px solid #d08080; border-radius:6px; padding:10px 14px; margin:12px 0; }
+  ul,ol { margin:6px 0 6px 4px; padding-left:22px; }
+  li { margin:3px 0; }
+  .small { color:#666; font-size:9pt; }
+</style>
+</head>
+<body>
+
+<h1>MySword Viewer Benutzerhandbuch</h1>
+<p class="small">MySword-Modul-Viewer (.mybible) für Windows · WebView-basiert · funktioniert offline</p>
+
+<h2>1. Erste Schritte</h2>
+<ul>
+  <li><b>Dateizuordnung</b>: Beim ersten Start erscheint ein Willkommensbildschirm. Klicken Sie in der Symbolleiste auf <b>"Dateizuordnung(&amp;R)"</b>, um <code>.mybible</code>-Dateien dieser App zuzuordnen — anschließend per Doppelklick oder Enter im Explorer öffnen.</li>
+  <li><b>Direkt öffnen</b>: über die Schaltfläche <b>"Öffnen(&amp;O)"</b> oder per Drag &amp; Drop einer Datei auf das Fenster.</li>
+  <li><b>Befehlszeile</b>: <code>MySwordViewer.exe file.mybible</code></li>
+  <li><b>Sprache</b>: Wählen Sie in der Sprachauswahl der Symbolleiste aus <b>English (default) · 한국어 · 日本語 · Deutsch · Français · Español · Русский · 简体中文 · 繁體中文</b>. Beim ersten Start erkennt die App die Windows-Oberflächensprache automatisch, und Ihre Auswahl wird für das nächste Mal gespeichert. Autor: Guiewoo Lee, Berlin, Germany · Version 3.0</li>
+</ul>
+
+<h2>2. Unterstützte Modulformate</h2>
+<table>
+  <tr><th>Erweiterung</th><th>Typ</th><th>Anzeige</th></tr>
+  <tr><td><code>.bbl.mybible</code></td><td>Bibel</td><td>Leseansicht nach Buch/Kapitel/Vers + Tabellenansicht</td></tr>
+  <tr><td><code>.cmt.mybible</code></td><td>Kommentar</td><td>Seitenleiste Buch→Kapitel→Eintrag</td></tr>
+  <tr><td><code>.dct.mybible</code></td><td>Wörterbuch</td><td>Eintragsliste + Suche</td></tr>
+  <tr><td><code>.bok.mybible</code></td><td>Buch/Andacht/Karte</td><td>Journal-Einträge + Bilder</td></tr>
+  <tr><td><code>.jor.mybible</code></td><td>Journal</td><td>Eintragsliste</td></tr>
+  <tr><td><code>.map.mybible</code></td><td>Karte</td><td>Tabellenbrowser</td></tr>
+</table>
+<p class="small">* Nicht-SQLite-Dateien werden, soweit möglich, als Text angezeigt.</p>
+
+<h2>3. Funktionen</h2>
+
+<h3>3.1 Lesen</h3>
+<ul>
+  <li><b>Bibelmodule</b>: Buch/Kapitel oben auswählen, Kapitel mit ◀ ▶ wechseln. Unterstützt Versnummern, Furigana (Ruby), Interlinear in Originalsprache, Strong-Nummern, Morphologie-/Grammatikinfos und Querverweis-Links.</li>
+  <li><b>Links öffnen neue Fenster</b>: Schriftstellen-, Strong-Nummern- und Eintragslinks im Text/Kommentar/Wörterbuch öffnen ein <b>neues Fenster</b> (Links können weiterverfolgt werden). Externe <code>http</code>/<code>https</code>-Links öffnen im Standardbrowser und das App-Fenster minimiert sich automatisch.</li>
+  <li><b>Relative Referenzen</b>: Referenzen ohne Buchname — <code>3:16</code>, <code>3장 16절</code> — folgen dem <b>derzeit angezeigten Buch</b>. Rein versbezogene Referenzen — <code>16절</code>, <code>:16</code>, <code>V. 16</code> — folgen dem <b>aktuellen Buch und Kapitel</b>. In Zeilen mit Buch-/Kapitelspalten (Kommentare, Wörterbucheinträge usw.) gelten die Werte der jeweiligen Zeile.</li>
+  <li><b>Interlinear-Module</b> (z. B. 新改訳_インターリニア, 원전분해): Originaltext/Strong/Transliteration/Übersetzung/Glosse/Grammatik (<code>&lt;E&gt;&lt;small&gt;</code>) werden als Karten angezeigt.</li>
+  <li><b>Hebräisch/Aramäisch</b>: von rechts nach links (RTL) angezeigt, entsprechend den OT/NT-RTL-Einstellungen (RightToLeftOT/NT in Details).</li>
+  <li><b>Themes</b>: Dunkel / Hell / Sepia in der Symbolleiste.</li>
+</ul>
+
+<h3>3.2 Seitenleiste und Suche</h3>
+<ul>
+  <li>Die linke Seitenleiste listet die Tabellen des Moduls. Klicken Sie auf eine Tabelle, um sie zu erweitern; klicken Sie auf einen Eintrag, um ihn im Hauptbereich anzuzeigen.</li>
+  <li>Buch-/Kapitel-Knoten und Tabellen lassen sich <b>einklappen/ausklappen</b> (auf das Dreieck-Marker klicken).</li>
+  <li><b>"Tabellenansicht"</b> oben in jeder Tabelle zeigt Zeilen im Raster; mit <b>Zurück/Weiter</b> blättern.</li>
+  <li>Tippen im Suchfeld durchsucht Einträge in allen Tabellen (300 ms Verzögerung).</li>
+</ul>
+
+<h3>3.3 Strong-Nummern-Wörterbuch</h3>
+<ul>
+  <li>Klicken Sie im Text/Kommentar auf eine Strong-Nummer (H1234, G5678), sucht die App automatisch <code>.dct.mybible</code>-Wörterbücher im selben Ordner und zeigt ein <b>neues Wörterbuchfenster</b> an (bei jedem Klick öffnet sich ein neues Fenster).</li>
+  <li>Existieren mehrere Wörterbücher, erscheint eine Auswahl; legen Sie eines vorab über <b>"Wörterbuch(&amp;D)"</b> fest (wird für die Sitzung gemerkt).</li>
+</ul>
+
+<h3>3.4 Karten-/Bildmodule</h3>
+<ul>
+  <li><code>.bok.mybible</code>-Kartmodule (z. B. Historischer-Bibelatlas) bestehen aus <code>journal</code>-Inhalten und Bildern in der <code>data</code>-Tabelle.</li>
+  <li><code>&lt;img src='1.jpg'&gt;</code>-Verweise im Inhalt werden automatisch als echte Bilder gerendert (JPEG/PNG/GIF/BMP/WebP).</li>
+  <li>Links wie <code>&lt;a href='file.mp3'&gt;…&lt;/a&gt;</code>, die zu Audio/Video in der <code>data</code>-Tabelle passen, werden in <b>Wiedergabe-Steuerungen</b> umgewandelt. (Der Link muss mit <code>&lt;/a&gt;</code> geschlossen werden.)</li>
+  <li><b>Unterstützte Formate</b>: Bilder JPEG/PNG/GIF/BMP/WebP · Audio MP3/WAV/OGG/FLAC · Video MP4. Das Format wird aus dem Dateiinhalt (Magic Bytes) erkannt.</li>
+  <li><b>Zuordnung</b>: Der Dateiname wird mit der <code>id</code>- oder <code>filename</code>-Spalte von <code>data</code> verglichen (Pfad wird ignoriert). Alle BLOB-Spalten werden unabhängig vom Aufbau der data-Tabelle durchsucht.</li>
+  <li>Klicken Sie auf einen <code>data</code>-Tabelleneintrag, um das Originalbild/-audio/-video mit Wiedergabe-Steuerungen anzuzeigen.</li>
+  <li>Hat das Modul keine <code>data</code>-Tabelle, erscheint in der Seitenleiste ein <b>"+ data-Tabelle erstellen (Bilder/Audio)"</b>-Link; ein Klick darauf erstellt das Standard-Schema (<code>id, description, date, filename, content, thumbnail</code>).</li>
+  <li><b>Bilder/Audio hinzufügen</b>: In der Tabellenansicht <b>"+ Zeile hinzufügen"</b> klicken → Dateinamen in <code>id</code>/<code>filename</code> eintragen (z. B. <code>intro.mp3</code>) → Datei über <b>"Datei wählen…"</b> in <code>content</code> auswählen → Speichern. Danach wird <code>&lt;a href='intro.mp3'&gt;…&lt;/a&gt;</code> im Inhalt abgespielt.</li>
+</ul>
+
+<h3>3.5 Bearbeitungsmodus</h3>
+<ul>
+  <li><b>Bibelmodule</b>: Schaltfläche <b>"Bearbeitungsmodus"</b> oben rechts in der Leseansicht → Buch/Kapitel/Vers-Baum in der Seitenleiste → einen Vers anklicken → "Bearbeiten" → die Quelle (mit GBF-Tags) wird zu bearbeitbarem Text. Danach <b>Speichern</b>/<b>Abbrechen</b>.</li>
+  <li><b>Andere Module</b>: Tabelle aufklappen oder "Tabellenansicht" → <b>"Bearbeiten"</b> in jeder Zeile → die Zeile wechselt in die Inline-Textbearbeitung.</li>
+  <li>Im Bearbeitungsformular ist jede Spalte ein Textfeld; die <b>NULL-Checkbox</b> speichert NULL.</li>
+  <li><b>BLOB-Bearbeitung (Bild/Audio)</b>: BLOB-Spalten werden als Ganzes über <b>"Datei wählen…"</b> ersetzt oder über <b>"Leeren"</b> auf NULL gesetzt. Dateien werden base64-kodiert in der DB gespeichert.</li>
+  <li><b>Zeile hinzufügen</b>: <b>"+ Zeile hinzufügen"</b> im Header der Tabellenansicht → leeres Formular ausfüllen und speichern, um eine neue Zeile einzufügen (INSERT). Wird verwendet, um Bild-/Audio-Einträge zur <code>data</code>-Tabelle hinzuzufügen.</li>
+  <li><b>Journal-Einträge einfügen/löschen</b>: Die Tabellenansicht der <code>journal</code>-Tabelle unterstützt ebenfalls Hinzufügen/Einfügen/Löschen. <b>"Darunter"</b> an einer Zeile fügt direkt darunter ein; <b>"+ Zeile hinzufügen"</b> im Header hängt am <b>Ende</b> der Liste an (folgende Zeilen verschieben sich automatisch). <b>"Eintrag löschen"</b> entfernt einzelne Einträge. Die <code>id</code>-Spalte von <code>journal</code> ist bearbeitbar.</li>
+  <li><b>Editorgröße für Inhalte</b>: Im Bearbeitungsformular erhalten Inhalts-Spalten — <code>journal.content</code>, <code>commentary.data</code>, <code>dictionary.data</code> — ein großes Eingabefeld (mind. 680px hoch, 16pt). Die Bibel-Spalte <code>Scripture</code> erhält die halbe Größe.</li>
+  <li><b>data-Tabelle löschen</b>: Der <b>"data-Tabelle löschen"</b>-Link am <code>data</code>-Eintrag der Seitenleiste löscht die gesamte Tabelle; jede Zeile in der Tabellenansicht hat <b>"Eintrag löschen"</b> für einzelne Einträge. Beide erfordern eine Bestätigung und gelten für die <code>data</code>- und <code>journal</code>-Tabelle.</li>
+  <li><b>Wörterbuchsortierung</b>: Tabellen mit den Spalten <code>word</code> und <code>relativeorder</code> (Wörterbücher) zeigen im Header der Tabellenansicht eine <b>"Sortieren"</b>-Schaltfläche. Nach Bestätigung werden die Einträge wie unten neu geordnet und <code>relativeorder</code> neu vergeben (beim ersten Lauf wird eine <code>.bak</code>-Sicherung erstellt).
+    <ul>
+      <li>Normale Wörter: alphabetisch (ohne Groß-/Kleinschreibung) → reine Zahlen: numerisch</li>
+      <li>Strong-Einträge werden am Ende gruppiert: H-Block → G-Block, innerhalb numerisch (<code>G9 → G10</code>). Varianten mit Suffix wie <code>G1061a</code> bleiben neben ihrer Nummer.</li>
+      <li>Die übrigen Spalten jeder Zeile (<code>data</code> usw.) wandern mit der Zeile, der Inhalt bleibt intakt.</li>
+      <li>Hinweis: Einige verteilte <code>.dct</code>-Dateien (<code>strong-kr</code>, <code>한자사전</code> usw.) sind beschädigte 0-Byte-Dateien und können diese Funktion nicht nutzen. Funktionsfähige Beispiele: <code>HebGrkKo.dct.mybible</code>, <code>HebGrkEn.dct.mybible</code>.</li>
+    </ul>
+  </li>
+  <li><b>Bibel-/Kommentar-Sortierung</b>: Die <code>Bible</code>-Tabelle von Bibelmodulen und die <code>commentary</code>-Tabelle von Kommentarmodulen zeigen im Header der Tabellenansicht eine <b>"Sortieren"</b>-Schaltfläche (Tooltip: "Nach Buch/Kapitel/Vers sortieren").
+    <ul>
+      <li>Bibel wird numerisch nach <code>Book → Chapter → Verse</code> sortiert; Kommentar nach <code>book → chapter → fromverse → toverse</code>. Numerische, nicht lexikalische Reihenfolge — kein "Kapitel 2 vor Kapitel 10"-Problem.</li>
+      <li>Die Tabelle wird physisch neu aufgebaut, sodass Tabellenansicht, Seitenleiste und Suche alle der neuen Reihenfolge folgen; das ursprüngliche Schema und die Indizes werden wiederhergestellt. Kommentar-<code>id</code>-Werte werden in sortierter Reihenfolge ab 1 neu vergeben.</li>
+      <li>Bei einer <b>bereits sortierten</b> Bibel/einem Kommentar zeigt die Schaltfläche "Bereits nach Buch/Kapitel/Vers sortiert.\nKeine weitere Sortierung nötig." und die Datei bleibt unverändert.</li>
+      <li>Beim ersten Lauf wird eine <code>.bak</code>-Sicherung erstellt. Die Schlüsselwerte selbst ändern sich nicht; nur die Zeilenreihenfolge ändert sich.</li>
+    </ul>
+  </li>
+  <li><b>Referenz-Synchronisierung (Kommentar)</b>: Der Header der Tabellenansicht der <code>commentary</code>-Tabelle zeigt eine <b>"Referenzen synchronisieren"</b>-Schaltfläche.
+    <ul>
+      <li>Bibelstellen, die in den ersten 4 Zeilen des <code>data</code> jedes Eintrags gefunden werden, aktualisieren <code>book/chapter/fromverse/toverse</code>, um zur Referenz zu passen.</li>
+      <li>Unterstützte Notationen: Koreanisch (<code>창 1:1</code>), Englisch (<code>Gen_1:1</code>, <code>Gen 1:1 to Gen 2:3</code>), Japanisch (<code>創世記1章1節</code>, <code>1章1節から3章5節</code>), Chinesisch vereinfacht/traditionell (<code>创1:1</code>, <code>創世記1:1</code>), europäisch — Deutsch (<code>1Mose 1,1</code>), Französisch (<code>Genèse 1.1</code>), Spanisch/Italienisch/Portugiesisch/Niederländisch (<code>Génesis 1:1</code> usw.), russisches Kyrillisch (<code>Бытие 1:1</code>, <code>Ин 3:16</code>) und kapitellose <code>1:1-31</code> (verwendet das Buch der Zeile). Kapitel-/Vers-Trennzeichen sind unter anderem <code>:</code> <code>.</code> <code>,</code> <code>：</code> und der Stil <code>1章1節</code>.</li>
+      <li>Referenzen über Kapitel hinweg teilen die Zeile pro Kapitel und kopieren denselben <code>data</code>-Inhalt in jede. Mittlere Kapitel erhalten from=1, to=letzter Vers des Kapitels; das letzte Kapitel verwendet den Endvers der Referenz. Die Zahlen der letzten Verse stammen aus einer <code>.bbl</code>-Bibel im selben Ordner, falls vorhanden, sonst aus eingebauten Standardwerten.</li>
+      <li>Module, die identische <code>data</code> pro Kapitel speichern (z. B. Meyer), werden nicht geteilt; jede Zeile erhält nur den Referenz-Ausschnitt für ihr eigenes Kapitel.</li>
+      <li>Beim ersten Lauf wird eine <code>.bak</code>-Sicherung erstellt. Danach wird in einem Hinweis eine Anzahl "aktualisiert/geteilt/übersprungen" angezeigt.</li>
+    </ul>
+  </li>
+  <li><b>Einfügen von Jesus-Wort-Tags (FR)</b>: In der Bearbeitungsmodus-Seitenleiste jedes Bibelmoduls erscheint ein roter <b>"Jesus-Wort-Tags einfügen"</b>-Link. Nach Klick erscheint ein Bestätigungsfenster; bei Bestätigung werden alle Verse des Neuen Testaments (Bücher 40–66) gescannt, Jesus-Worte erkannt und <code>&lt;FR&gt;…&lt;/FR&gt;</code>-Tags eingefügt. Beim ersten Lauf wird automatisch eine <code>.bak</code>-Sicherung erstellt.
+    <ul>
+      <li><b>Erkennung von Reden in Anführungszeichen</b>: Alle sprachspezifischen Anführungszeichenkonventionen werden unterstützt — Koreanisch/Englisch <code>"…"</code>, Deutsch <code>„…“</code>/<code>„…”</code>, Französisch/Russisch <code>«…»</code>, Japanisch <code>「…」</code>. Auch Texte mit bereits vorhandenen Tags werden anhand des Texts ohne Tags erkannt und an der ursprünglichen Position exakt eingefügt.</li>
+      <li><b>Koreanische Sprechakt-Formeln</b>: In Übersetzungen ohne Anführungszeichen wie 개역개정 werden Formulierungen wie <code>예수께서 … 이르시되/가라사대/말씀하시되</code> und die Endungen <code>하시니라/하시니/하시더라/이르시니라/말씀하시니라</code> erkannt. Auch wenn zwischen Subjekt und Sprechverb ein Prädikat steht.</li>
+      <li><b>Altes-Testament-Stil und über den Vers hinausgehende Reden</b>: In alten Übersetzungen wie KJV fehlen Anführungszeichen, daher werden Sprechmuster wie <code>Jesus/Iesus … saith/said/saying/spake/answereth/prayed</code>, <code>he said/saith</code>, <code>Verily I say</code>, <code>pray yee</code> erkannt. Schließt sich die Rede nicht am Versende, wird angenommen, dass sie im nächsten Vers weitergeht; aufeinanderfolgende Verse werden eingewickelt (maximal 25 Vers), bis ein Erzählersignal (je nach Sprache) erscheint. Beispiel: KJV Mt 6,9–15 (Vaterunser) und Luthers Mt 28,18–20 (Taufbefehl).</li>
+      <li><b>Verse mit bereits vorhandenen Tags werden übersprungen.</b> Nach Abschluss erscheint ein Hinweisfenster mit dem Ergebnis "N Vers, M Abschnitte".</li>
+      <li><b>Manuelle Zuordnung</b>: Drücken Sie in der Bearbeitungsmodus-Seitenleiste der Bible-Zeile (Vers) die <b>"Jesus-Wort"</b>-Schaltfläche, um den gesamten Vers mit <code>&lt;FR&gt;…&lt;/FR&gt;</code> zu umhüllen (bei vorhandenen Tags erscheint ein Hinweis). Wird verwendet, um Verse zu ergänzen, die von der automatischen Erkennung nicht erfasst werden.</li>
+      <li>Die automatische Erkennung ist eine sprachspezifische Heuristik und kann Fehlalarme/Fehlschläge haben. Sie kann Worte anderer (Jünger, Pharisäer usw.) oder Erzähltext enthalten; prüfen Sie das Ergebnis und korrigieren Sie einzelne Verse mit der versbezogenen Schaltfläche.</li>
+      <li><code>&lt;FR&gt;</code>-Tags werden in der App <b>rot</b> angezeigt (bestehender MySword-Stil).</li>
+    </ul>
+  </li>
+  <li><b>Wort ersetzen (nur koreanische Bibel)</b>: Erscheint nur bei koreanischen Bibelmodulen in der Bearbeitungsmodus-Seitenleiste.
+    <ul>
+      <li><b>Anzeige-Substitution</b>: Zwei Checkboxen — <code>여호와↔야훼</code> (Altes Testament) und <code>세례↔침례</code> (Neues Testament) — können jeweils ein-/ausgeschaltet werden. Beim Einschalten im Bearbeitungsmodus (nicht in der Leseansicht) wird die temporär auf den angezeigten Text angewendet; die Datei selbst bleibt unverändert. Die Einstellungen werden gespeichert und bleiben nach einem Neustart erhalten.</li>
+      <li><b>Global anwenden</b>: Der <b>"Ersetzen auf die ganze Bibel anwenden"</b>-Link in der Seitenleiste zeigt im Bestätigungsfenster <b>nur die angekreuzten Einträge</b>. Beide angekreuzt: AT+NT; nur eines: nur dieser Bereich; beide nicht angekreuzt: das Warnfenster zeigt <b>nur die Schaltfläche Abbrechen</b> und ein Anwenden ist nicht möglich.</li>
+      <li>Nach Bestätigung werden alle Verse der gesamten <code>Bible</code>-Tabelle dauerhaft aktualisiert (UPDATE; beim ersten Lauf wird eine <code>.bak</code>-Sicherung erstellt). Danach erscheint "N Vers aktualisiert, M Wörter ersetzt".</li>
+      <li><b>Fußnot-Regel</b>: Wenn ein Wort im Text und die Fußnote entgegengesetzte Schreibweisen zeigen (z. B. Text <code>세례</code> + Fußnote <code>혹은 침례</code>/<code>헬. 침례</code>), wird die Fußnote an das <b>Wort vor dem Ersetzen</b> angepasst — wird der Text zu <code>침례</code>, wird die Fußnote zu <code>혹은 세례</code>. Gilt für Fußnoten innerhalb von <code>&lt;RF q=①&gt;…&lt;Rf&gt;</code>-Tags und für Inline-Fußnoten in Klammern wie <code>(혹은 침례)</code>.</li>
+    </ul>
+  </li>
+  <li><b>Tabelleneditor im Inhalt</b>: Eine <b>"Tabelle einfügen/bearbeiten"</b>-Schaltfläche erscheint nur in der Inhalts-HTML-Spalte jedes Modultyps.
+    <ul>
+      <li>Buch/Journal/Karte: <code>journal.content</code> · Kommentar: <code>commentary.data</code> · Wörterbuch: <code>dictionary.data</code> · Bibel: <code>Bible.Scripture</code></li>
+      <li>Ein Klick darauf öffnet den Tabelleneditor. Klicken Sie auf Zellen, um Inhalt einzugeben (HTML-Tags erlaubt), ändern Sie die Größe mit <b>＋ Zeile/－ Zeile/＋ Spalte/－ Spalte</b>; <b>Einfügen</b> setzt die Tabelle an der Cursorposition ein.</li>
+      <li>Setzen Sie den Cursor in eine vorhandene <code>&lt;table&gt;</code&gt; und klicken Sie die Schaltfläche, um diese Tabelle zu laden; <b>Ersetzen</b> aktualisiert nur diese Tabelle.</li>
+      <li>Das Ergebnis ist eine gewöhnliche HTML-Tabelle im Modulinhalt — unabhängig von den DB-Tabellen.</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>3.6 Drucken</h3>
+<ul>
+  <li><b>Drucken(&amp;P)</b> oder <b>Strg+P</b> → ein <b>Druckvorschau-Fenster</b> öffnet sich und zeigt das Dokument groß an.</li>
+  <li>Wählen Sie in der Vorschau <b>Schrift</b> (Malgun Gothic/Gulim/Dotum/Batang/Gungsuh/serif/sans-serif) und <b>Größe</b> (10–20 pt); die Auswahl gilt auch für den eigentlichen Druck. Die Einstellungen werden automatisch gespeichert.</li>
+  <li>Nur die <b>Drucken</b>-Schaltfläche des Vorschaufensters öffnet den echten Druckdialog. Das Schließen des Fensters schließt die Vorschau.</li>
+</ul>
+
+<h2>4. Vorsichtsmaßnahmen beim Bearbeiten</h2>
+<div class="warn">
+<b>Änderungen werden direkt in der ursprünglichen .mybible-Datei gespeichert.</b> Vor dem Speichern wird automatisch eine Sicherung erstellt, bewahren Sie bei wichtigen Modulen aber eine manuelle Kopie auf.
+</div>
+<ul>
+  <li><b>Automatische Sicherung</b>: Beim ersten Speichern pro Modul wird <code>dateiname.mybible.bak</code> im selben Ordner erstellt. Spätere Speicherungen überschreiben sie nicht.</li>
+  <li><b>Schreibgeschützte Spalten</b>: Die folgenden Spalten können nicht bearbeitet werden (Strukturschutz).
+    <ul>
+      <li>Alle Tabellen: <code>rowid</code>-Familie (<code>_rowid_</code>, <code>oid</code> inklusive)</li>
+      <li>Alle Tabellen außer <code>journal</code>: <code>id</code> (<code>id</code> bleibt beim Hinzufügen einer neuen Zeile bearbeitbar — schützt vorhandene Kennungen; vorhandene <code>journal</code>-IDs sind ebenfalls bearbeitbar)</li>
+      <li>Bibel-<code>Bible</code>-Tabelle: <code>Book</code>, <code>Chapter</code>, <code>Verse</code></li>
+      <li><code>relativeorder</code> ist in allen Tabellen bearbeitbar.</li>
+    </ul>
+  </li>
+  <li><b>Schreibgeschütztes Dateiattribut</b>: Hat eine Moduldatei das Windows-Attribut "Schreibgeschützt", wird es beim Speichern automatisch entfernt.</li>
+  <li><b>Bibeltext-Bearbeitung</b>: Die Spalte <code>Scripture</code> speichert rohe GBF-Tags. Wenn Sie nur reinen Text eingeben, können Formatierungen (fett, Furigana) verloren gehen; behalten Sie beim Bearbeiten die ursprünglichen Tags bei.</li>
+  <li><b>Typumwandlung</b>: Geben Sie in INT/REAL-Spalten nur Zahlen ein; nicht numerische Eingaben werden als Text gespeichert und können den Typ korruptieren.</li>
+  <li><b>BLOB</b>: Bild-/Audio-BLOBs werden nicht als Text bearbeitet — ersetzen Sie die gesamte Datei über "Datei wählen…". Unterstützt: JPEG/PNG/GIF/BMP/WebP, MP3/WAV/OGG/FLAC/MP4 usw. Große Dateien lassen die DB anwachsen — Vorsicht.</li>
+  <li><b>data-Tabellenverweise</b>: <code>&lt;img src&gt;</code>/<code>&lt;a href&gt;</code> im Inhalt müssen mit <code>id</code> oder <code>filename</code> in <code>data</code> übereinstimmen, um angezeigt zu werden. Beim Umbenennen einer Datei muss auch der Inhaltsverweis aktualisiert werden.</li>
+  <li><b>Journal-FTS</b>: Das Bearbeiten von <code>journal.content</code> baut den Suchindex <code>journalFTS</code> automatisch neu auf.</li>
+  <li><b>Modulkompatibilität</b>: Halten Sie dieselbe Datei nicht gleichzeitig in MySword selbst geöffnet, während Sie bearbeiten — die Speicherungen sind direkte SQLite-UPDATEs und können mit dem Cache von MySword in Konflikt geraten.</li>
+</ul>
+
+<h2>5. Fehlerbehebung</h2>
+<table>
+  <tr><th>Symptom</th><th>Prüfen</th></tr>
+  <tr><td>"Der WebView2-Bildschirm kann nicht initialisiert werden" / "Dll wurde nicht gefunden"</td><td>Dies bedeutet meist fehlende Programmdateien, kein WebView2-Runtime-Problem. <b>Installieren Sie mit der neuesten Setup-Datei neu</b>. Bleibt das Problem, prüfen Sie, ob ein Antivirus die Extraktion im temporären Ordner blockiert. (Ältere Installationsprogramme enthielten Programmdlls nicht.)</td></tr>
+  <tr><td>Datei lässt sich nicht öffnen</td><td>Nicht-SQLite-Dateien werden in der Textansicht angezeigt. Prüfen Sie, ob die Erweiterung <code>.mybible</code> ist.</td></tr>
+  <tr><td>Strong-Nummer zeigt kein Wörterbuch</td><td>Prüfen Sie, ob eine <code>.dct.mybible</code> im selben Ordner liegt und ein Wörterbuch über "Wörterbuch(&amp;D)" gewählt wurde.</td></tr>
+  <tr><td>Karten/Bilder nicht sichtbar</td><td>Prüfen Sie, ob die <code>data</code>-Tabelle des Moduls Bild-BLOBs enthält. Nur PNG/JPEG/GIF/BMP/WebP werden unterstützt.</td></tr>
+</table>
+
+<h2>6. Verschiedenes</h2>
+<ul>
+  <li>Theme-Auswahl, Strong-Wörterbuch-Auswahl und Druckschrift/-größe bleiben über Neustarts hinweg erhalten.</li>
+  <li>Alles läuft lokal; es ist keine Internetverbindung erforderlich.</li>
+  <li>Die Dateizuordnung gilt nur für den aktuellen Benutzer (HKCU) und erfordert keine Administratorrechte.</li>
+</ul>
+
+<p class="small" style="margin-top:30px;border-top:1px solid #ccc;padding-top:8px">
+MySword Viewer Benutzerhandbuch
+</p>
+
+</body>
+</html>
