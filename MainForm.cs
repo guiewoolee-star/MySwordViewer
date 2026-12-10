@@ -394,6 +394,33 @@ public class MainForm : Form
         var which = root.TryGetProperty("which", out var w) ? w.GetString() : null;
         var on = root.TryGetProperty("on", out var o) && o.GetBoolean();
         var page = root.TryGetProperty("page", out var p) ? p.GetString() : null;
+        var permanent = root.TryGetProperty("permanent", out var pm) && pm.GetBoolean();
+        if (on && permanent && _module != null && _module.IsBible)
+        {
+            // Checkbox confirmed: rewrite the words in the file itself.
+            // The display swap must then stay off or it would swap them back.
+            var otSwap = which != "nt";
+            var ntSwap = which != "ot";
+            try
+            {
+                var berr = EnsureBackup();
+                if (berr != null) { _status.Text = berr; return; }
+                var err = _module.SwapBibleWords(otSwap, ntSwap);
+                if (err != null) { _status.Text = Lang.T("s_swapErr", err); return; }
+                if (otSwap) Html.WordSwapOT = false;
+                if (ntSwap) Html.WordSwapNT = false;
+                Html.SaveWordSwap();
+                var stats = _module.LastSwapVerses == 0
+                    ? Lang.T("h_swapAllNone")
+                    : Lang.T("h_swapAllDone", _module.LastSwapVerses, _module.LastSwapReplacements);
+                stats += " " + Lang.T("s_backup", Path.GetFileName(_backupPath));
+                _status.Text = stats;
+                PostJson(new { action = "notice", msg = stats });
+                if (_currentFile != null) OpenFileCore(_currentFile);
+            }
+            catch (Exception ex) { _status.Text = Lang.T("s_swapErr", ex.Message); }
+            return;
+        }
         if (which == "ot") Html.WordSwapOT = on;
         else if (which == "nt") Html.WordSwapNT = on;
         else { Html.WordSwapOT = on; Html.WordSwapNT = on; }

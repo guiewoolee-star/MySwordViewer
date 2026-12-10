@@ -582,7 +582,16 @@ public static class Html
             ['mswot','mswnt'].forEach(function(id){
                 var el=document.getElementById(id);
                 if(el) el.addEventListener('change',function(){
-                    send({action:'wordswap',which:id==='mswot'?'ot':'nt',on:el.checked,page:'shell'});
+                    var which=id==='mswot'?'ot':'nt';
+                    if(el.checked){
+                        var part=which==='ot'?L['h_swapPartOt']:L['h_swapPartNt'];
+                        el.checked=false;
+                        warnDelete(part+'\n\n'+L['h_swapAllTail'],
+                            function(){ send({action:'wordswap',which:which,on:true,permanent:1,page:'shell'}); },
+                            L['h_swapAllRun']);
+                    } else {
+                        send({action:'wordswap',which:which,on:false,page:'shell'});
+                    }
                 });
             });
             function warnOnly(msg){
