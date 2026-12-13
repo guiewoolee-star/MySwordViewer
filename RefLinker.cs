@@ -949,7 +949,7 @@ public static class RefLinker
         @"|\s*(?:장|章)\s*(?<v>\d{1,3})\s*(?:절|節|节)?)" +
         @"|\s*(?:장|章)(?!\s*\d))?" +
         @"(?<tail>(?:\s*[-–—~]\s*(?:(?<ch2>\d{1,3})\s*[:：,．.]\s*)?(?<v2>\d{1,3})\s*(?:절|節|节)?)?" +
-        @"(?:\s*[,、，;；]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?\s*(?:절|節|节)?)*)" +
+        @"(?:\s*[,、，;；]\s*\d{1,3}(?!\d)(?!\s*(?:장|章))(?:\s*[:：]\s*\d{1,3})?\s*(?:절|節|节)?)*)" +
         @"(?:\s*(?:절|節|节|verses?|vv?\.))?",
         RegexOptions.Compiled);
 
@@ -1003,18 +1003,19 @@ public static class RefLinker
     }
 
     // Bookless chapter:verse resolved against the current book:
-    // "3:16", "3：16", "3장 16절", "3章16節" (optional range tail "-18").
+    // "3:16", "3：16", "3장 16절", "3章16節", "22장 8-9절" (verse ranges
+    // allowed before the closing 절/節, optional range tail after).
     private static readonly Regex RelChRx = new(
         @"(?<![\p{L}\p{N}])(?:(?<ch>\d{1,3})\s*[:：]\s*(?<v>\d{1,3})" +
-        @"|(?<ch2>\d{1,3})\s*(?:장|章)\s*(?<v2>\d{1,3})\s*(?:절|節|节))" +
+        @"|(?<ch2>\d{1,3})\s*(?:장|章)\s*(?<v2>\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节))" +
         @"(?:\s*[-–—~]\s*\d{1,3}(?:\s*(?:절|節|节))?)?",
         RegexOptions.Compiled);
 
     // Verse-only references resolved against the current book+chapter:
-    // ":16", "16절", "V. 16", "V16".
+    // ":16", "16절", "8-9절", "V. 16", "V16".
     private static readonly Regex RelVRx = new(
         @"(?<![\p{L}\p{N}:：.])[:：]\s*(?<v1>\d{1,3})(?![\p{N}])" +
-        @"|(?<![\p{L}\p{N}])(?<v2>\d{1,3})\s*(?:절|節|节)(?!차)" +
+        @"|(?<![\p{L}\p{N}])(?<v2>\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)(?!차)" +
         @"|(?<![\p{L}\p{N}])[Vv]\.?\s*(?<v3>\d{1,3})(?![\p{N}])",
         RegexOptions.Compiled);
 
