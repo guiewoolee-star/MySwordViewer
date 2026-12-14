@@ -1190,15 +1190,44 @@ public static class RefLinker
     }
 
     /// <summary>
-    /// Removes permanent MySword scripture links (&lt;a href='b…'&gt;…&lt;/a&gt;),
-    /// keeping the inner text. Other links are untouched.
+    /// Removes permanent MySword scripture links (&lt;a href='b…'&gt;) and
+    /// internet Bible links (&lt;a href='http(s)…'&gt; to Bible sites, or
+    /// whose text is itself a scripture reference), keeping the inner text.
+    /// Other links are untouched.
     /// </summary>
     public static string RemoveRefLinks(string html)
     {
         if (string.IsNullOrEmpty(html) ||
             html.IndexOf("href", StringComparison.OrdinalIgnoreCase) < 0)
             return html;
-        return BLinkRx.Replace(html, m => m.Groups[3].Value);
+        html = BLinkRx.Replace(html, m => m.Groups[3].Value);
+        return ExtBibleLinkRx.Replace(html, m =>
+            IsInternetBibleLink(m.Groups[2].Value, m.Groups[3].Value)
+                ? m.Groups[3].Value : m.Value);
+    }
+
+    // <a ... href='http(s)://…'>inner</a>
+    private static readonly Regex ExtBibleLinkRx = new(
+        @"<a\b[^>]*?href\s*=\s*(['""])(https?://[^'""]*)\1[^>]*>([\s\S]*?)</a>",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>True when an http(s) link points at a Bible site or its text
+    /// is a parseable scripture reference — i.e. an "internet Bible link".</summary>
+    private static bool IsInternetBibleLink(string href, string innerHtml)
+    {
+        var host = href;
+        var si = host.IndexOf("://", StringComparison.Ordinal);
+        if (si >= 0) host = host[(si + 3)..];
+        var sl = host.IndexOfAny(new[] { '/', '?', '#' });
+        if (sl >= 0) host = host[..sl];
+        host = host.ToLowerInvariant();
+        if (host.StartsWith("www.")) host = host[4..];
+        if (host.Contains("bible") || host.EndsWith("openscriptures.org"))
+            return true;
+        var text = Regex.Replace(innerHtml, "<[^>]+>", "");
+        text = System.Net.WebUtility.HtmlDecode(text).Trim();
+        return text.Length is > 0 and <= 120 &&
+               TryParseFullRef(text, out _, out _, out _);
     }
 
     // <a ... href='#?bB.C.V' ...>inner</a> with the prefix/rest of the tag captured
