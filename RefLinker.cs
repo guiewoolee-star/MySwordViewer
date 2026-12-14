@@ -1276,13 +1276,27 @@ public static class RefLinker
         if (sl >= 0) host = host[..sl];
         host = host.ToLowerInvariant();
         if (host.StartsWith("www.")) host = host[4..];
-        if (host.Contains("bible") || host.EndsWith("openscriptures.org") ||
-            host == "biblia.com" || host.EndsWith(".biblia.com"))
+        // openscriptures.org hosts only Bible text, so any link there counts.
+        // Other Bible-ish hosts (openbible.info, biblegateway, …) are judged
+        // by the link text instead — place-name links must be preserved.
+        if (host == "openscriptures.org" || host.EndsWith(".openscriptures.org"))
             return true;
         var text = Regex.Replace(innerHtml, "<[^>]+>", "");
         text = System.Net.WebUtility.HtmlDecode(text).Trim();
-        return text.Length is > 0 and <= 120 &&
-               TryParseFullRef(text, out _, out _, out _);
+        return text.Length is > 0 and <= 120 && TextHasScriptureRef(text);
+    }
+
+    /// <summary>True when the text contains a parseable scripture reference
+    /// (with verse, or a safe chapter-only form).</summary>
+    private static bool TextHasScriptureRef(string text)
+    {
+        foreach (Match m in RefRx.Matches(text))
+        {
+            if (m.Groups["v"].Success ||
+                ChapterOnlyOk(text, m, m.Groups["book"].Value))
+                return true;
+        }
+        return NumRx.IsMatch(text);
     }
 
     // <a ... href='#?bB.C.V' ...>inner</a> with the prefix/rest of the tag captured
