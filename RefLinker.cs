@@ -1201,10 +1201,18 @@ public static class RefLinker
             html.IndexOf("href", StringComparison.OrdinalIgnoreCase) < 0)
             return html;
         html = BLinkRx.Replace(html, m => m.Groups[3].Value);
+        html = MarkedRefLinkRx.Replace(html, m => m.Groups[1].Value);
         return ExtBibleLinkRx.Replace(html, m =>
             IsInternetBibleLink(m.Groups[2].Value, m.Groups[3].Value)
                 ? m.Groups[3].Value : m.Value);
     }
+
+    // Anchors explicitly marked as Bible references regardless of scheme:
+    // class*="rtBibleRef"/"bible-ref" or data-purpose="bible-reference"
+    // (e.g. <a class="rtBibleRef" href="https://biblia.com/…">1 Macc 1:54</a>).
+    private static readonly Regex MarkedRefLinkRx = new(
+        @"<a\b[^>]*(?:rtBibleRef|bible-ref|bible-reference)[^>]*>([\s\S]*?)</a>",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     // <a ... href='http(s)://…'>inner</a>
     private static readonly Regex ExtBibleLinkRx = new(
@@ -1222,7 +1230,8 @@ public static class RefLinker
         if (sl >= 0) host = host[..sl];
         host = host.ToLowerInvariant();
         if (host.StartsWith("www.")) host = host[4..];
-        if (host.Contains("bible") || host.EndsWith("openscriptures.org"))
+        if (host.Contains("bible") || host.EndsWith("openscriptures.org") ||
+            host == "biblia.com" || host.EndsWith(".biblia.com"))
             return true;
         var text = Regex.Replace(innerHtml, "<[^>]+>", "");
         text = System.Net.WebUtility.HtmlDecode(text).Trim();
