@@ -940,6 +940,32 @@ public static class RefLinker
     }
     private static string? _aliasPattern;
 
+    // Book tokens that may follow a bare number inside a reference tail:
+    // all aliases plus the "bare" forms of numbered books ("2Kgs"→"Kgs",
+    // "2 Kings"→"Kings", "1. Mose"→"Mose") so that "; 2 Kgs 1" is not
+    // mistaken for a verse-list continuation of the previous reference.
+    private static string? _tailBookPattern;
+    private static string TailBookPattern
+    {
+        get
+        {
+            if (_tailBookPattern == null)
+            {
+                InitAliases();
+                var set = new SortedSet<string>(StringComparer.Ordinal);
+                foreach (var k in Aliases.Keys) set.Add(k);
+                foreach (var k in Aliases.Keys)
+                {
+                    var m = Regex.Match(k, @"^\d+\s*[.\-]?\s*(?<r>.+)$");
+                    if (m.Success) set.Add(m.Groups["r"].Value);
+                }
+                _tailBookPattern = string.Join("|",
+                    set.OrderByDescending(x => x.Length).Select(Regex.Escape));
+            }
+            return _tailBookPattern;
+        }
+    }
+
     // "Book ch:v", "Book ch:v-v2", "Book ch:v-ch2:v2", "Book ch:v, v2",
     // "Book ch장 v절", "Book ch章v節", German "Book ch,v"
     private static readonly Regex RefRx = new(
@@ -949,7 +975,7 @@ public static class RefLinker
         @"|\s*(?:장|章)\s*(?<v>\d{1,3})\s*(?:절|節|节)?)" +
         @"|\s*(?:장|章)(?!\s*\d))?" +
         @"(?<tail>(?:\s*[-–—~]\s*(?:(?<ch2>\d{1,3})\s*[:：,．.]\s*)?(?<v2>\d{1,3})\s*(?:절|節|节)?)?" +
-        @"(?:\s*[,、，;；]\s*\d{1,3}(?!\d)(?!\s*(?:장|章))(?:\s*[:：]\s*\d{1,3})?\s*(?:절|節|节)?)*)" +
+        @"(?:\s*[,、，;；]\s*(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!\s*(?:장|章))(?:\s*[:：]\s*\d{1,3})?\s*(?:절|節|节)?)*)" +
         @"(?:\s*(?:절|節|节|verses?|vv?\.))?",
         RegexOptions.Compiled);
 
@@ -994,12 +1020,31 @@ public static class RefLinker
         return !ChapterOnlyBlock.Contains(alias);
     }
 
+    // Common Korean particles that may follow a chapter-only reference:
+    // "2 Kgs 1에서", "3장에", "5장도" etc.
+    private static readonly string[] KrParticles =
+    {
+        "에서", "으로", "로부터", "부터", "까지", "처럼", "보다", "하고",
+        "이랑", "랑", "이며", "이고", "이라도", "라도", "이나", "나",
+        "은", "는", "이", "가", "을", "를", "의", "에", "도", "만",
+        "와", "과", "로", "아", "야",
+    };
+
     private static bool ChapterOnlyOk(string text, Match m, string alias)
     {
         if (!ChapterOnlySafeAlias(alias)) return false;
         var j = m.Index + m.Length;
         while (j < text.Length && (text[j] == ' ' || text[j] == '\t')) j++;
-        return j >= text.Length || char.IsPunctuation(text[j]) || text[j] == '\n';
+        if (j >= text.Length) return true;
+        var c = text[j];
+        if (char.IsPunctuation(c) || c == '\n') return true;
+        if (c >= '가' && c <= '힣')
+        {
+            var rest = text[j..];
+            foreach (var p in KrParticles)
+                if (rest.StartsWith(p, StringComparison.Ordinal)) return true;
+        }
+        return false;
     }
 
     // Bookless chapter:verse resolved against the current book:
@@ -1043,7 +1088,8 @@ public static class RefLinker
     private static string LinkHtml(string html, bool permanent, int ctxBook, int ctxChapter)
     {
         if (string.IsNullOrEmpty(html) ||
-            html.IndexOfAny(new[] { ':', '.', ',', '장', '章', '절', '節', '节' }) < 0)
+            html.IndexOfAny(new[] { ':', '.', ',', '장', '章', '절', '節', '节',
+                '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' }) < 0)
             return html;
         if (!permanent) { html = NormalizeBLinks(html); html = NormalizeSLinks(html); }
         var sb = new StringBuilder(html.Length + 256);
