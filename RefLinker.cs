@@ -40,8 +40,8 @@ public static class RefLinker
         A(10, "2 Samuel", "2Sam", "2Sm", "2Sa");
         A(11, "1 Kings", "1Kgs", "1Ki", "1Kg", "1 Kings.");
         A(12, "2 Kings", "2Kgs", "2Ki", "2Kg");
-        A(13, "1 Chronicles", "1Chr", "1Ch");
-        A(14, "2 Chronicles", "2Chr", "2Ch");
+        A(13, "1 Chronicles", "1Chr", "1Ch", "1 Chr", "1Chron");
+        A(14, "2 Chronicles", "2Chr", "2Ch", "2 Chr", "2Chron");
         A(15, "Ezra", "Ezr", "Esdras");
         A(16, "Nehemiah", "Neh", "Ne");
         A(17, "Esther", "Esth", "Est", "Et");
@@ -970,12 +970,14 @@ public static class RefLinker
     // "Book ch장 v절", "Book ch章v節", German "Book ch,v"
     private static readonly Regex RefRx = new(
         @"(?<![\p{L}\p{N}])(?<book>" + AliasPattern + @")" +
-        @"\s*(?<ch>\d{1,3})" +
+        @"\s*\.?\s*(?<ch>\d{1,3})" +
         @"(?:(?:\s*[:：,]\s*(?<v>\d{1,3})" +
         @"|\s*(?:장|章)\s*(?<v>\d{1,3})\s*(?:절|節|节)?)" +
         @"|\s*(?:장|章)(?!\s*\d))?" +
         @"(?<tail>(?:\s*[-–—~]\s*(?:(?<ch2>\d{1,3})\s*[:：,．.]\s*)?(?<v2>\d{1,3})\s*(?:절|節|节)?)?" +
-        @"(?:\s*[,、，;；]\s*(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!\s*(?:장|章))(?:\s*[:：]\s*\d{1,3})?\s*(?:절|節|节)?)*)" +
+        @"(?:(?:\s*[,、，;；]\s*(?:[Aa]nd\s+|[Oo]r\s+)?|\s+(?:[Aa]nd|[Oo]r)\s+)" +
+        @"(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!\s*(?:장|章))" +
+        @"(?:\s*[:：]\s*\d{1,3})?(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?\s*(?:절|節|节)?)*)" +
         @"(?:\s*(?:절|節|节|verses?|vv?\.))?",
         RegexOptions.Compiled);
 
@@ -1038,9 +1040,15 @@ public static class RefLinker
         if (j >= text.Length) return true;
         var c = text[j];
         if (char.IsPunctuation(c) || c == '\n') return true;
+        var rest = text[j..];
+        // "Luke 2 and John 1:13", "Rom 5 or 6" — a following conjunction
+        // still marks the chapter number as a reference.
+        if (rest.StartsWith("and ", StringComparison.OrdinalIgnoreCase) ||
+            rest.StartsWith("or ", StringComparison.OrdinalIgnoreCase) ||
+            rest.StartsWith("& ", StringComparison.Ordinal))
+            return true;
         if (c >= '가' && c <= '힣')
         {
-            var rest = text[j..];
             foreach (var p in KrParticles)
                 if (rest.StartsWith(p, StringComparison.Ordinal)) return true;
         }
@@ -1053,7 +1061,9 @@ public static class RefLinker
     private static readonly Regex RelChRx = new(
         @"(?<![\p{L}\p{N}])(?:(?<ch>\d{1,3})\s*[:：]\s*(?<v>\d{1,3})" +
         @"|(?<ch2>\d{1,3})\s*(?:장|章)\s*(?<v2>\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节))" +
-        @"(?:\s*[-–—~]\s*\d{1,3}(?:\s*(?:절|節|节))?)?",
+        @"(?:\s*[-–—~]\s*\d{1,3}(?:\s*(?:절|節|节))?)?" +
+        @"(?:\s*[,;、，]\s*(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
+        @"\d{1,3}(?!\d)(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)?)*",
         RegexOptions.Compiled);
 
     // Verse-only references resolved against the current book+chapter:
@@ -1061,7 +1071,11 @@ public static class RefLinker
     private static readonly Regex RelVRx = new(
         @"(?<![\p{L}\p{N}:：.])[:：]\s*(?<v1>\d{1,3})(?![\p{N}])" +
         @"|(?<![\p{L}\p{N}])(?<v2>\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)(?!차)" +
-        @"|(?<![\p{L}\p{N}])[Vv]\.?\s*(?<v3>\d{1,3})(?![\p{N}])",
+        @"|(?<![\p{L}\p{N}])[Vv]\.?\s*(?<v3>\d{1,3})(?![\p{N}])" +
+        // shared tail: "v. 12–16", "v. 11, 12", "16절, 17절", ":16-18"
+        @"(?:\s*[-–—~]\s*\d{1,3}\s*(?:절|節|节)?" +
+        @"|\s*[,;、，]\s*(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
+        @"\d{1,3}(?!\d)(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)?)*",
         RegexOptions.Compiled);
 
     /// <summary>
