@@ -993,6 +993,16 @@ public static class RefLinker
         @"(?:^|[^\p{L}\p{N}])[12][\s\p{P}]*$",
         RegexOptions.Compiled);
 
+    // Deuterocanonical book names ending the text right before a ch:v or
+    // verse reference ("1 Macc. 5:15", "Tobit 3:1", "Wisdom 1:1"): those
+    // numbers belong to the apocryphal book, so relative linking against
+    // the context book must be suppressed.
+    private static readonly Regex ApocryphaNameRx = new(
+        @"(?:^|[^\p{L}\p{N}])(?:(?:[1-4IVX]+[.\s-]*)?Macc(?:abee)?s?|" +
+        @"[12][.\s-]*Esdras?|Tobit|Judith|Wisdom(?:\s+of\s+Solomon)?|" +
+        @"Sirach|Ecclesiasticus|Baruch)\.?\s*$",
+        RegexOptions.Compiled);
+
     // Chapter-only references ("1. Mose 1", "Joh 3", "마 5장") carry a high
     // false-positive risk ("is 5.", "Song 2."), so they are linked only when
     // the alias cannot be an ordinary word and the match ends at a hard
@@ -1178,6 +1188,7 @@ public static class RefLinker
                 var ch = int.Parse(chG.Value);
                 var v = int.Parse(vG.Value);
                 if (ch < 1 || ch > 200 || v < 1 || v > 200) continue;
+                if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
                 hits.Add((m.Index, m.Index + m.Length, m.Value, ctxBook, ch, v));
             }
             // Verse-only references need both book and chapter context.
@@ -1189,6 +1200,7 @@ public static class RefLinker
                         : m.Groups["v2"].Success ? m.Groups["v2"] : m.Groups["v3"];
                     var v = int.Parse(vG.Value);
                     if (v < 1 || v > 200) continue;
+                    if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
                     hits.Add((m.Index, m.Index + m.Length, m.Value, ctxBook, ctxChapter, v));
                 }
             }
