@@ -1,0 +1,254 @@
+# 194 keys
+t_open	열기(&O)
+t_themeDark	어둡게
+t_themeLight	밝게
+t_themeSepia	세피아
+t_dict	사전 지정(&D)
+t_assoc	파일 연결 등록(&R)
+t_print	인쇄(&P)
+t_about	정보(&A)
+t_lang	언어
+s_type	유형
+s_opening	파일 여는 중: {0}
+s_error	오류: {0}
+s_cannotOpen	파일을 열 수 없습니다
+s_textFile	텍스트 파일
+s_webviewNotReady	웹뷰가 준비되지 않았습니다.
+s_webviewInitFail	WebView2 초기화 실패
+s_themeErr	테마 적용 오류: {0}
+s_printErr	인쇄 오류: {0}
+s_noPrintContent	인쇄할 내용이 없습니다.
+s_expandErr	테이블 확장 오류: {0}
+s_itemErr	항목 읽기 오류: {0}
+s_searchErr	검색 오류: {0}
+s_editErr	편집 오류: {0}
+s_newRowErr	새 행 오류: {0}
+s_sortErr	정렬 오류: {0}
+s_syncErr	구절 동기화 오류: {0}
+s_tableErr	테이블 읽기 오류: {0}
+s_dictOpenErr	사전 열기 오류: {0}
+s_noModule	모듈이 없습니다.
+s_strongNoDict	Strong {0}: 같은 폴더에 사전(.dct.mybible) 모듈이 없습니다.
+s_pickDictTitle	Strong {0} — 사전 선택
+s_pickDictTitle2	Strong 사전 지정
+s_noDictFolder	같은 폴더에 사전(.dct.mybible) 모듈이 없습니다.
+s_noBibleFolder	같은 폴더에 성경(.bbl.mybible) 모듈이 없습니다.
+s_bibleOpenErr	성경 모듈을 열 수 없습니다: {0}
+s_versePrompt	이 성경은 표준과 절 번호가 다른 장이 {0}개 있고 절 번호 마커가 없습니다.
+같은 폴더의 다른 성경과 본문을 비교해 절 번호 마커를 자동 삽입할까요?
+(예: 삽입 / 아니요: 건너뛰기 / 취소: 다시 묻지 않음)
+s_versePromptTitle	절 번호 마커
+s_verseWorking	절 번호 분석 중…
+s_verseDone	{0}개 절에 마커를 삽입했습니다.
+s_verseFail	마커를 삽입하지 못했습니다. (같은 폴더에 같은 언어의 기준 성경이 필요합니다)
+s_dictAssigned	Strong 사전 지정: {0}
+s_strongSearch	Strong {0} — 사전 검색: {1}
+s_openDlg	MySword 모듈 열기
+k_cancel	취소
+k_ok	확인
+k_delete	삭제
+s_backup	(백업: {0})
+s_rowAdded	행을 추가했습니다.
+s_rowDeleted	행을 삭제했습니다.
+s_saved	저장했습니다.
+s_dictTableCreated	data 테이블을 만들었습니다.
+s_dictTableDropped	data 테이블을 삭제했습니다.
+s_dictTableDropErr	data 테이블 삭제 오류: {0}
+s_mkdataErr	data 테이블 생성 오류: {0}
+s_sorted	정렬했습니다.
+s_assocDone	*.mybible 파일 연결이 등록되었습니다. 이제 탐색기에서 더블클릭/엔터로 열 수 있습니다.
+s_assocTitle	파일 연결 등록
+s_assocMsg	*.mybible 파일 연결을 등록했습니다.
+
+이제 탐색기에서 MySword 모듈 파일을 더블클릭하거나 Enter를 누르면
+MySword Viewer로 열립니다.
+
+(참고: 일부 확장자 조합은 Windows가 마지막 확장자만 인식하므로 *.mybible 전체가 대상입니다.)
+s_assocFail	등록 실패: {0}
+s_exePath	실행 파일 경로를 확인할 수 없습니다.
+s_openFirst	먼저 모듈 파일을 여세요.
+s_syncDone	구절 동기화 완료: 갱신 {0}건, 분할 {1}건→{2}행, 변경 없음 {3}건, 건너뜀 {4}건
+s_syncThenSorted	이어서 책/장/절 순으로 정렬했습니다.
+s_noChangedCols	변경된 컬럼이 없습니다.
+s_rowNotFoundId	행을 찾을 수 없습니다 (rowid 변경됨?).
+s_noColsInput	입력된 컬럼이 없습니다.
+s_onlyDataRows	data 또는 journal 테이블의 행만 삭제할 수 있습니다.
+s_rowNotFound	행을 찾을 수 없습니다.
+s_noWordRel	word/relativeorder 컬럼이 없습니다.
+s_noRowsSort	정렬할 행이 없습니다.
+s_unsortable	정렬할 수 없는 테이블입니다.
+s_tableNotFound	테이블을 찾을 수 없습니다: {0}
+s_noSortKey	정렬 키 컬럼이 없습니다: {0}
+s_cmtColsMissing	commentary 테이블에 book/chapter/fromverse/toverse/data 컬럼이 없습니다.
+g_noContent	(내용 없음)
+w_welcome	MySword 모듈(.mybible) 파일을 여세요.
+
+• 파일을 이 창에 드래그하거나
+• '열기' 버튼으로 선택하거나
+• 파일 연결을 등록하면 탐색기에서 더블클릭/엔터로 바로 열립니다.
+
+지원 형식: .bbl.mybible(성경), .cmt.mybible(주석), .dct.mybible(사전), .bok.mybible(도서), .jor.mybible(저널), .map.mybible(지도)
+
+■ 편집 방법
+• 성경 모듈: 읽기 화면 오른쪽 위 '편집모드' 버튼 → 사이드바에 책/장/절 트리가 표시됩니다.
+  절을 클릭해 내용을 확인한 뒤 '편집' 버튼을 누르면 원문이 텍스트로 바뀝니다. 수정 후 '저장'.
+• 주석/사전/도서/저널 모듈: 사이드바에서 테이블을 펼치거나 '표로 보기'를 누르면 행마다 '편집' 버튼이 보입니다.
+  '편집'을 누르면 그 행이 텍스트 편집 모드로 바뀌고, '저장'/'취소'로 확정하거나 되돌립니다.
+
+※ 편집은 원본 .mybible 파일에 바로 저장됩니다. 첫 저장 시 같은 폴더에 '파일명.mybible.bak' 백업이 자동 생성됩니다.
+w_version	버전: {0}
+w_authorLine	제작: Guiewoo Lee, Berlin, Germany
+w_openFileHint	MySword 모듈(.mybible) 파일을 여세요.
+w_webviewFail	WebView2 화면을 초기화할 수 없습니다.
+w_initDllHint	
+
+이 오류는 대부분 이전 버전의 설치 파일에 프로그램 구성 파일이
+누락된 경우에 발생합니다.
+최신 설치 파일(MySwordViewer-Setup)로 다시 설치하세요.
+
+그래도 해결되지 않으면 백신 프로그램이 임시 폴더의 파일 추출을
+차단하는지 확인하세요.
+w_initRuntimeHint	
+
+Microsoft Edge WebView2 Runtime이 설치되어 있는지 확인하세요.
+w_fileSel	파일을 선택하세요
+w_errTitle	파일을 열 수 없습니다
+w_noOpen	열 수 없음
+p_title	인쇄 미리보기 — MySword Viewer
+p_font	폰트:
+p_size	크기:
+p_printBtn	인쇄
+p_closeBtn	닫기
+p_webviewFail	WebView2 초기화 실패:
+{0}
+d_title	Strong 사전
+d_cannotOpen	사전 모듈을 열 수 없습니다.
+d_error	오류
+appError	MySword Viewer 오류
+h_editMode	편집모드
+h_prevCh	이전 장
+h_nextCh	다음 장
+h_readmode	← 읽기 모드
+h_searchPh	검색… (모든 테이블)
+h_mkdata	+ data 테이블 만들기 (그림/소리)
+h_deltbl	data 테이블 삭제
+h_deltblTitle	data 테이블과 모든 항목 삭제
+h_gridbtn	표로 보기
+h_sidebarHint	왼쪽에서 테이블을 펼치거나 항목을 선택하세요.
+h_warnTitle	⚠ 확인
+h_delTitle	⚠ 삭제 확인
+h_noticeTitle	안내
+h_alreadySorted	이미 책/장/절 순으로 정렬되어 있어
+추가 정렬이 필요하지 않습니다.
+h_sortBibleMsg	성경 본문을 책/장/절 순으로 재배치합니다.
+
+정렬 전 백업(.bak)이 자동 생성됩니다. 계속할까요?
+h_sortCmtMsg	주석 항목을 책/장/절 순으로 재배치합니다.
+
+정렬 전 백업(.bak)이 자동 생성됩니다. 계속할까요?
+h_sortDictMsg	이 사전의 항목을 'word' 기준으로 정렬하고
+relativeorder를 다시 부여합니다.
+
+정렬 전 백업(.bak)이 자동 생성됩니다. 계속할까요?
+h_sortRun	정렬 실행
+h_syncMsg	주석 data의 첫 4줄에서 성경구절(한/영/일/중/유럽어)을 감지해
+책/장/절시작/절끝을 맞춥니다.
+장 이 넘어가는 항목은 행을 나누고 같은 내용을 복사합니다.
+
+동기화 전 백업(.bak)이 자동 생성됩니다. 계속할까요?
+h_syncRun	동기화 실행
+h_dropDataMsg	'data' 테이블과 모든 그림/소리 항목이 삭제됩니다.
+
+삭제하기 전에 원본 파일의 백업(.bak)이 자동 생성됩니다.
+이 작업은 되돌릴 수 없습니다. 계속할까요?
+h_delRowMsg	선택한 항목이 data 테이블에서 삭제됩니다.
+
+삭제 전 백업(.bak)이 자동 생성됩니다. 계속할까요?
+h_tableEdit	표 편집
+h_tableInsert	표 삽입
+h_tableHint	셀을 클릭해 내용을 입력하세요. HTML 태그도 사용할 수 있습니다.
+h_addRow	＋ 행
+h_delRow	－ 행
+h_addCol	＋ 열
+h_delCol	－ 열
+h_replace	교체
+h_insert	삽입
+h_edit	편집
+h_save	저장
+h_tableEditBtn	표 삽입/편집
+h_blobPick	파일 선택…
+h_blobClear	비우기
+h_blobTag	[BLOB {0} 바이트]
+h_noResults	결과 없음
+h_resultsCount	{0}건
+h_dictNoResults	검색 결과가 없습니다.
+h_sortBtn	정렬
+h_sortTitleBCV	책/장/절 순 정렬
+h_sortTitleWord	word 기준 정렬
+h_syncBtn	구절 동기화
+h_syncTitle	data 첫 4줄의 성경구절로 책/장/절시작/절끝을 맞춥니다
+h_newRow	+ 행 추가
+h_rowsCount	{0} rows
+h_more	더 보기 ({0}개 남음)
+h_chapterLabel	{0}장
+h_newRowTitle	새 행 추가
+h_rowidLabel	rowid {0}
+h_noContent	내용이 없습니다.
+h_delItemTitle	이 항목 삭제
+h_delItemBtn	항목 삭제
+h_insBelowTitle	이 행 바로 아래에 새 항목 삽입
+h_insBelowBtn	아래에 삽입
+h_readonlyCol	[읽기 전용 컬럼] {0}
+h_blobFull	[BLOB {0} 바이트 — {1}]
+h_swapYhwh	여호와↔야훼 (구약)
+h_swapBaptism	세례↔침례 (신약)
+h_swapAllBtn	성경 전체에 바꾸기 적용
+h_swapAllTitle	이 성경의 모든 절에서 여호와↔야훼(구약), 세례↔침례(신약)를 영구적으로 서로 바꿉니다
+h_swapPartOt	구약(1-39권): 여호와↔야훼 바꾸기
+h_swapPartNt	신약(40-66권): 세례↔침례 바꾸기
+h_swapAllTail	이 작업은 파일의 절을 영구적으로 다시 씁니다.
+
+적용 전 백업(.bak)이 자동 생성됩니다. 계속할까요?
+h_swapAllNoneSel	바꿀 옵션이 선택되지 않았습니다.
+위에서 여호와↔야훼(구약) 또는 세례↔침례(신약)를 먼저 선택하세요.
+h_swapAllRun	적용
+h_swapAllDone	바꾸기 적용 완료: {0}개 절 갱신, {1}개 단어 교체.
+h_swapAllNone	변경이 필요한 절이 없습니다.
+s_swapErr	바꾸기 오류: {0}
+s_noBibleTable	Bible 테이블을 찾을 수 없습니다.
+h_frAllBtn	예수님 말씀 태그 삽입
+h_frAllTitle	신약 각 절의 따옴표 대사(“…”)를 빨간 <FR> 태그로 감쌉니다
+h_frAllMsg	신약(40-66권) 모든 절에서 예수님 말씀을 <FR>...</FR> 태그로 감싸 빨간색으로 표시합니다. 감지 대상: 따옴표 대사(“…”)와 한국어 화행 표현(예수께서 가라사대/이르시되 … 하시니라 등).
+
+이미 FR 태그가 있는 절은 건너뜁니다. 적용 전 백업(.bak)이 자동 생성됩니다. 계속할까요?
+h_frAllDone	FR 태그 삽입 완료: {0}개 절, {1}개 구간.
+h_frAllNone	신약 절에서 따옴표 대사를 찾지 못했습니다.
+h_frVerseBtn	예수님 말씀
+h_frVerseTitle	이 절 전체를 <FR> 태그로 감쌉니다(빨간색 표시)
+h_frAlready	이 절에는 이미 FR 태그가 있습니다.
+s_frErr	FR 태그 오류: {0}
+h_refAllBtn	성경구절 링크 삽입
+h_refAllTitle	이 모듈에서 감지된 성경구절(John 3:16, 요 3:16, 创 1:1…)을 링크로 영구 삽입합니다
+h_refAllMsg	이 모듈의 모든 텍스트 셀을 스캔해 감지된 성경구절을 링크로 영구 감쌉니다(빨간색 표시). 다국어 책 이름/약어를 인식합니다(John 3:16, 요 3:16, 창세기 1:1, 创世记 1:1, Joh 3,16, Ps 23:1-4, b43.3.16…).
+
+기존 링크 내부 텍스트는 변경하지 않습니다. 적용 전 백업(.bak)이 자동 생성됩니다. 계속할까요?
+h_refAllDone	링크 삽입 완료: {0}개 셀 갱신, {1}개 구절 링크.
+h_refAllNone	새로 링크할 구절을 찾지 못했습니다.
+s_refErr	링크 삽입 오류: {0}
+h_unlinkAllBtn	성경구절 링크 제거
+h_unlinkAllTitle	이 모듈에서 성경 링크(&lt;a href='b…'&gt;)를 텍스트는 남기고 영구 제거합니다
+h_unlinkAllMsg	이 모듈의 모든 텍스트 셀에서 성경 링크(&lt;a href='b…'&gt;)를 제거합니다. 링크 텍스트 자체는 유지됩니다. 다른 링크(소리, 웹 등)는 영향이 없습니다.
+
+적용 전 백업(.bak)이 자동 생성됩니다. 계속할까요?
+h_unlinkAllDone	링크 제거 완료: {0}개 셀 갱신, {1}개 링크 제거.
+h_unlinkAllNone	제거할 성경 링크를 찾지 못했습니다.
+s_unlinkErr	링크 제거 오류: {0}
+h_fixAllBtn	링크 오류 수정
+h_fixAllTitle	표시된 구절과 대상이 다른 링크를 수정합니다
+h_fixAllMsg	이 모듈의 모든 성경 링크(&lt;a href='b…'&gt;)를 검사합니다: 링크 텍스트 자체가 해석 가능한 구절인데 href 대상과 다르면, href를 텍스트에 맞게 다시 씁니다.
+
+텍스트가 단일 구절이 아닌 링크와 성경 외 링크는 변경하지 않습니다. 적용 전 백업(.bak)이 자동 생성됩니다. 계속할까요?
+h_fixAllDone	링크 수정 완료: {0}개 셀 갱신, {1}개 링크 정정.
+h_fixAllNone	잘못된 링크를 찾지 못했습니다.
+s_fixErr	링크 수정 오류: {0}
+h_wordSwapTitle	구약의 여호와↔야훼, 신약의 세례↔침례를 서로 바꿔 표시합니다(표시만 변경, 파일은 그대로)

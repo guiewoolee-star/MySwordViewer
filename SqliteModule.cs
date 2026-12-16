@@ -613,6 +613,7 @@ public sealed class ModuleReader : IDisposable
         }
 
         // Flat mode.
+        bool isJournal = table.Equals("journal", StringComparison.OrdinalIgnoreCase);
         var orderParts = new List<string>();
         if (lower.Contains("relativeorder")) orderParts.Add("\"relativeorder\"");
         if (label.Length > 0) orderParts.Add(QuoteIdent(label));
@@ -631,6 +632,7 @@ public sealed class ModuleReader : IDisposable
             {
                 var id = r.IsDBNull(0) ? 0 : Convert.ToInt64(r.GetValue(0));
                 var text = r.IsDBNull(1) ? "" : Truncate(r.GetValue(1)?.ToString() ?? "", 120);
+                if (isJournal) text = DedupPathLabel(text);
                 result.Nodes.Add(new SideNode { Type = "item", Table = table, Id = id, Label = text });
             }
         }
@@ -648,6 +650,7 @@ public sealed class ModuleReader : IDisposable
                 {
                     var id = r.IsDBNull(0) ? 0 : Convert.ToInt64(r.GetValue(0));
                     var text = r.IsDBNull(1) ? "" : Truncate(r.GetValue(1)?.ToString() ?? "", 120);
+                    if (isJournal) text = DedupPathLabel(text);
                     result.Nodes.Add(new SideNode { Type = "item", Table = table, Id = id, Label = text });
                 }
             }
@@ -659,6 +662,35 @@ public sealed class ModuleReader : IDisposable
             result.Nodes.Add(new SideNode { Type = "more", Table = table, Offset = offset + SidebarPageSize,
                 Label = Lang.T("h_more", total - offset - result.Nodes.Count) });
         return result;
+    }
+
+    /// <summary>
+    /// Collapses repeated leading words in " / "-separated path titles:
+    /// "Matthew / Matthew 1" → "Matthew / 1", "A / A B / A B C" → "A / B / C".
+    /// </summary>
+    private static string DedupPathLabel(string s)
+    {
+        if (string.IsNullOrEmpty(s) || !s.Contains(" / ")) return s;
+        var parts = s.Split(new[] { " / " }, StringSplitOptions.None);
+        if (parts.Length < 2) return s;
+        var sb = new System.Text.StringBuilder(parts[0]);
+        for (int i = 1; i < parts.Length; i++)
+        {
+            var cur = parts[i];
+            var strip = 0;
+            for (int j = i - 1; j >= 0; j--)
+            {
+                var prev = parts[j];
+                if (prev.Length > 0 && cur.Length > prev.Length &&
+                    cur.StartsWith(prev + " ", StringComparison.Ordinal))
+                {
+                    strip = prev.Length + 1;
+                    break;
+                }
+            }
+            sb.Append(" / ").Append(cur.Substring(strip));
+        }
+        return sb.ToString();
     }
 
     private List<SideNode> BuildRefTree(string table, string label)
