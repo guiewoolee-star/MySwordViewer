@@ -974,10 +974,10 @@ public static class RefLinker
         @"(?:(?:\s*[:：,]\s*(?<v>\d{1,3})" +
         @"|\s*(?:장|章)\s*(?<v>\d{1,3})\s*(?:절|節|节)?)" +
         @"|\s*(?:장|章)(?!\s*\d))?" +
-        @"(?<tail>(?:\s*[-–—~]\s*(?:(?<ch2>\d{1,3})\s*[:：,．.]\s*)?(?<v2>\d{1,3})\s*(?:절|節|节)?)?" +
+        @"(?<tail>(?:\s*[-–—~]\s*(?:(?<ch2>\d{1,3})\s*[:：．.]\s*)?(?<v2>\d{1,3})(?!\s*[:：]\s*\d{1,3})\s*(?:절|節|节)?)?" +
         @"(?:(?:\s*[,、，;；]\s*(?:[Aa]nd\s+|[Oo]r\s+)?|\s+(?:[Aa]nd|[Oo]r)\s+)" +
-        @"(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!\s*(?:장|章))" +
-        @"(?:\s*[:：]\s*\d{1,3})?(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?\s*(?:절|節|节)?)*)" +
+        @"(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))" +
+        @"(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?\s*(?:절|節|节)?)*)" +
         @"(?:\s*(?:절|節|节|verses?|vv?\.))?",
         RegexOptions.Compiled);
 
@@ -1000,7 +1000,7 @@ public static class RefLinker
     private static readonly Regex ApocryphaNameRx = new(
         @"(?:^|[^\p{L}\p{N}])(?:(?:[1-4IVX]+[.\s-]*)?Macc(?:abee)?s?|" +
         @"[12][.\s-]*Esdras?|Tobit|Judith|Wisdom(?:\s+of\s+Solomon)?|" +
-        @"Sirach|Ecclesiasticus|Baruch)\.?\s*$",
+        @"Sirach|Ecclesiasticus|Baruch)\.?[\d\s:;,.\-–—、，;；]*$",
         RegexOptions.Compiled);
 
     // Chapter-only references ("1. Mose 1", "Joh 3", "마 5장") carry a high
@@ -1073,7 +1073,7 @@ public static class RefLinker
         @"|(?<ch2>\d{1,3})\s*(?:장|章)\s*(?<v2>\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节))" +
         @"(?:\s*[-–—~]\s*\d{1,3}(?:\s*(?:절|節|节))?)?" +
         @"(?:\s*[,;、，]\s*(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
-        @"\d{1,3}(?!\d)(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)?)*",
+        @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)?)*",
         RegexOptions.Compiled);
 
     // Verse-only references resolved against the current book+chapter:
@@ -1085,7 +1085,7 @@ public static class RefLinker
         // shared tail: "v. 12–16", "v. 11, 12", "16절, 17절", ":16-18"
         @"(?:\s*[-–—~]\s*\d{1,3}\s*(?:절|節|节)?" +
         @"|\s*[,;、，]\s*(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
-        @"\d{1,3}(?!\d)(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)?)*",
+        @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)?)*",
         RegexOptions.Compiled);
 
     /// <summary>
@@ -1151,6 +1151,7 @@ public static class RefLinker
     {
         if (text.Length == 0) return;
         var hits = new List<(int S, int E, string Disp, int Book, int Ch, int V)>();
+        var named = new List<(int S, int E, string Disp, int Book, int Ch, int V)>();
         foreach (Match m in RefRx.Matches(text))
         {
             var bookName = m.Groups["book"].Value;
@@ -1167,6 +1168,7 @@ public static class RefLinker
                 continue;
             if (!hasVerse && !ChapterOnlyOk(text, m, bookName)) continue;
             hits.Add((m.Index, m.Index + m.Length, m.Value, book, ch, v));
+            named.Add(hits[^1]);
         }
         foreach (Match m in NumRx.Matches(text))
         {
@@ -1177,32 +1179,43 @@ public static class RefLinker
             var s0 = m.Index + 1; // skip the 'b'/'B' prefix
             var disp = m.Value[1..];
             hits.Add((s0, m.Index + m.Length, disp, book, ch, v));
+            named.Add(hits[^1]);
         }
-        // Bookless "ch:v" / "ch장 v절" resolve against the context book.
-        if (ctxBook is >= 1 and <= 66)
+        // Bookless "ch:v" / "ch장 v절" resolve against the book of the
+        // nearest preceding named reference in the same text ("창세기 4:16,
+        // 5:21" → Gen 5:21), falling back to the context book.
+        if (ctxBook is >= 1 and <= 66 || hits.Count > 0)
         {
+            (int Book, int Ch) LastRefBefore(int pos)
+            {
+                for (int k = named.Count - 1; k >= 0; k--)
+                    if (named[k].E <= pos) return (named[k].Book, named[k].Ch);
+                return (ctxBook, ctxChapter);
+            }
             foreach (Match m in RelChRx.Matches(text))
             {
+                var (b, _) = LastRefBefore(m.Index);
+                if (b is < 1 or > 66) continue;
                 var chG = m.Groups["ch"].Success ? m.Groups["ch"] : m.Groups["ch2"];
                 var vG = m.Groups["v"].Success ? m.Groups["v"] : m.Groups["v2"];
                 var ch = int.Parse(chG.Value);
                 var v = int.Parse(vG.Value);
                 if (ch < 1 || ch > 200 || v < 1 || v > 200) continue;
                 if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
-                hits.Add((m.Index, m.Index + m.Length, m.Value, ctxBook, ch, v));
+                hits.Add((m.Index, m.Index + m.Length, m.Value, b, ch, v));
             }
-            // Verse-only references need both book and chapter context.
-            if (ctxChapter >= 1)
+            // Verse-only references need a book+chapter context: the chapter
+            // of the nearest preceding named reference, else the page context.
+            foreach (Match m in RelVRx.Matches(text))
             {
-                foreach (Match m in RelVRx.Matches(text))
-                {
-                    var vG = m.Groups["v1"].Success ? m.Groups["v1"]
-                        : m.Groups["v2"].Success ? m.Groups["v2"] : m.Groups["v3"];
-                    var v = int.Parse(vG.Value);
-                    if (v < 1 || v > 200) continue;
-                    if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
-                    hits.Add((m.Index, m.Index + m.Length, m.Value, ctxBook, ctxChapter, v));
-                }
+                var (b, c) = LastRefBefore(m.Index);
+                if (b is < 1 or > 66 || c < 1) continue;
+                var vG = m.Groups["v1"].Success ? m.Groups["v1"]
+                    : m.Groups["v2"].Success ? m.Groups["v2"] : m.Groups["v3"];
+                var v = int.Parse(vG.Value);
+                if (v < 1 || v > 200) continue;
+                if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
+                hits.Add((m.Index, m.Index + m.Length, m.Value, b, c, v));
             }
         }
         if (hits.Count == 0) { sb.Append(text); return; }
