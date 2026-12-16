@@ -2704,8 +2704,8 @@ public sealed class ModuleReader : IDisposable
     public int LastRefLinks { get; private set; }
 
     /// <summary>
-    /// Scans every TEXT-ish column of every table and permanently wraps
-    /// detected scripture references in &lt;a href='bB.C.V'&gt; links.
+    /// Scans the module's content column and permanently wraps detected
+    /// scripture references in &lt;a href='bB.C.V'&gt; links.
     /// Cells already containing links keep them; text inside existing
     /// anchors is never re-linked. Returns null on success.
     /// </summary>
@@ -2713,7 +2713,23 @@ public sealed class ModuleReader : IDisposable
     {
         var n = RefLinker.InsertRefLinks(t);
         return (n, CountHrefLinks(n) - CountHrefLinks(t));
-    });
+    }, IsLinkInsertColumn);
+
+    /// <summary>Column allowed for permanent link insertion, per module type:
+    /// Bible→Scripture, book/journal→journal.content, commentary→commentary.data,
+    /// dictionary→dictionary.data. Unknown types keep scanning all text columns.</summary>
+    private bool IsLinkInsertColumn(string table, string col)
+    {
+        static bool Eq(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        return ModuleType switch
+        {
+            "bbl" => Eq(table, "Bible") && Eq(col, "Scripture"),
+            "bok" or "jor" => Eq(table, "journal") && Eq(col, "content"),
+            "cmt" => Eq(table, "commentary") && Eq(col, "data"),
+            "dct" => Eq(table, "dictionary") && Eq(col, "data"),
+            _ => true,
+        };
+    }
 
     /// <summary>
     /// Removes permanent &lt;a href='b…'&gt; scripture links from every
@@ -2732,7 +2748,8 @@ public sealed class ModuleReader : IDisposable
     public string? FixRefLinks() => RewriteTextCells(t =>
         RefLinker.FixRefLinks(t));
 
-    private string? RewriteTextCells(Func<string, (string Html, int Metric)> transform)
+    private string? RewriteTextCells(Func<string, (string Html, int Metric)> transform,
+        Func<string, string, bool>? colFilter = null)
     {
         try
         {
@@ -2746,6 +2763,7 @@ public sealed class ModuleReader : IDisposable
                 catch { continue; }
                 foreach (var col in cols)
                 {
+                    if (colFilter != null && !colFilter(table, col.Name)) continue;
                     var typ = col.Type ?? "";
                     if (typ.Contains("BLOB", StringComparison.OrdinalIgnoreCase)) continue;
                     var qt = QuoteIdent(table); var qc = QuoteIdent(col.Name);
