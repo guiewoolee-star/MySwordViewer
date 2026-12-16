@@ -920,6 +920,20 @@ public static class RefLinker
                     spaced.Add((kv.Key[0] + sep + kv.Key[1..], kv.Value));
         foreach (var (k, v) in spaced)
             if (!Aliases.ContainsKey(k)) Aliases[k] = v;
+
+        // Roman-numeral prefixes for numbered books: "II Pet. 1:21",
+        // "I John 3:16", "II Thess. 2". Derived from every digit-led alias.
+        var extra = new List<(string Key, int Book)>();
+        foreach (var kv in Aliases)
+        {
+            var m = Regex.Match(kv.Key, @"^([123])(?:\s*[.\-]?\s*)(?<r>.+)$");
+            if (!m.Success) continue;
+            var rn = m.Groups[1].Value == "1" ? "I" : m.Groups[1].Value == "2" ? "II" : "III";
+            var rest = m.Groups["r"].Value;
+            foreach (var form in new[] { rn + " " + rest, rn + rest, rn + "." + rest, rn + "-" + rest })
+                if (!Aliases.ContainsKey(form)) extra.Add((form, kv.Value));
+        }
+        foreach (var (k, v) in extra) Aliases[k] = v;
     }
 
     // ---------------- Regexes ----------------
@@ -1109,6 +1123,10 @@ public static class RefLinker
     /// </summary>
     public static string InsertRefLinks(string html) => LinkHtml(html, true, 0, 0);
 
+    /// <summary>InsertRefLinks with a book/chapter context for relative references.</summary>
+    public static string InsertRefLinks(string html, int ctxBook, int ctxChapter) =>
+        LinkHtml(html, true, ctxBook, ctxChapter);
+
     private static string LinkHtml(string html, bool permanent, int ctxBook, int ctxChapter)
     {
         if (string.IsNullOrEmpty(html) ||
@@ -1245,6 +1263,31 @@ public static class RefLinker
 
     private static int LookupBook(string name) =>
         Aliases.TryGetValue(name, out var b) ? b : 0;
+
+    // Book name anywhere in free text (e.g. a journal entry title).
+    private static readonly Regex TitleBookRx = new(
+        @"(?<![\p{L}\p{N}])(?<book>" + AliasPattern + @")(?![\p{L}\p{N}])",
+        RegexOptions.Compiled);
+
+    private static readonly Regex TitleChapterRx = new(
+        @"(?<![\d.])(\d{1,3})(?![\d])", RegexOptions.Compiled);
+
+    /// <summary>Extracts a (book, chapter) context from free text such as a
+    /// journal/book-module entry title ("Matthew / Matthew 1",
+    /// "요한계시록 22"). Uses the rightmost book mention and the first
+    /// standalone number after it as the chapter. (0,0) when no book found.</summary>
+    public static (int Book, int Chapter) ContextFromTitle(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return (0, 0);
+        Match? last = null;
+        foreach (Match m in TitleBookRx.Matches(text)) last = m;
+        if (last == null) return (0, 0);
+        var book = LookupBook(last.Groups["book"].Value);
+        if (book < 1) return (0, 0);
+        var cm = TitleChapterRx.Match(text, last.Index + last.Length);
+        var ch = cm.Success ? int.Parse(cm.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+        return (book, ch);
+    }
 
     /// <summary>Rewrites &lt;a href='bREF'&gt; / &lt;a href='#bREF'&gt;
     /// MySword links to &lt;a class="rx" data-ref="REF"&gt;.</summary>

@@ -879,7 +879,7 @@ public sealed class ModuleReader : IDisposable
                 colNames[i] = r.GetName(i);
                 colVals[i] = r.IsDBNull(i) ? null : r.GetValue(i);
             }
-            var (ctxBook, ctxChapter) = RowContext(colNames, colVals);
+            var (ctxBook, ctxChapter) = RowContext(colNames, colVals, table);
             for (int i = 0; i < r.FieldCount; i++)
             {
                 var name = colNames[i];
@@ -951,7 +951,7 @@ public sealed class ModuleReader : IDisposable
             var best = dataIdx >= 0 ? dataIdx : longestIdx;
             if (best >= 0)
             {
-                var (cb, cc) = RowContext(names, values);
+                var (cb, cc) = RowContext(names, values, table);
                 var frag = CellToHtml(values[best] is byte[] bb ? System.Text.Encoding.UTF8.GetString(bb) : values[best], cb, cc);
                 return ResolveContentImages(frag);
             }
@@ -965,8 +965,12 @@ public sealed class ModuleReader : IDisposable
 
     /// <summary>Extracts a book/chapter context from a row's "book"/"chapter"
     /// (or "Book"/"Chapter") columns so bookless references in its text cells
-    /// resolve against the right passage. Returns (0,0) when absent.</summary>
-    internal static (int Book, int Chapter) RowContext(IReadOnlyList<string> names, IReadOnlyList<object?> values)
+    /// resolve against the right passage. For journal rows without those
+    /// columns, the book/chapter is derived from the entry "title"
+    /// (e.g. "Matthew / Matthew 1", "요한계시록 22").
+    /// Returns (0,0) when absent.</summary>
+    internal static (int Book, int Chapter) RowContext(IReadOnlyList<string> names, IReadOnlyList<object?> values,
+        string? table = null)
     {
         int book = 0, chapter = 0;
         var n = Math.Min(names.Count, values.Count);
@@ -976,6 +980,23 @@ public sealed class ModuleReader : IDisposable
                 book = CtxInt(values[i]);
             else if (names[i].Equals("chapter", StringComparison.OrdinalIgnoreCase) && chapter == 0)
                 chapter = CtxInt(values[i]);
+        }
+        if (book == 0 && table != null &&
+            table.Equals("journal", StringComparison.OrdinalIgnoreCase))
+        {
+            for (int i = 0; i < n; i++)
+            {
+                if (!names[i].Equals("title", StringComparison.OrdinalIgnoreCase)) continue;
+                var ts = values[i] switch
+                {
+                    string s => s,
+                    byte[] bb => Encoding.UTF8.GetString(bb),
+                    _ => values[i]?.ToString()
+                };
+                var (tb, tc) = RefLinker.ContextFromTitle(ts);
+                if (tb > 0) { book = tb; if (chapter == 0) chapter = tc; }
+                break;
+            }
         }
         return (book, chapter);
     }
@@ -2709,11 +2730,11 @@ public sealed class ModuleReader : IDisposable
     /// Cells already containing links keep them; text inside existing
     /// anchors is never re-linked. Returns null on success.
     /// </summary>
-    public string? InsertRefLinks() => RewriteTextCells(t =>
+    public string? InsertRefLinks() => RewriteTextCells((t, cb, cc) =>
     {
-        var n = RefLinker.InsertRefLinks(t);
+        var n = RefLinker.InsertRefLinks(t, cb, cc);
         return (n, CountHrefLinks(n) - CountHrefLinks(t));
-    }, IsLinkInsertColumn);
+    }, IsLinkInsertColumn, useRowContext: true);
 
     /// <summary>Column allowed for permanent link insertion, per module type:
     /// Bible→Scripture, book/journal→journal.content, commentary→commentary.data,
@@ -2735,7 +2756,7 @@ public sealed class ModuleReader : IDisposable
     /// Removes permanent &lt;a href='b…'&gt; scripture links from every
     /// TEXT-ish column, keeping the inner text. Other links are untouched.
     /// </summary>
-    public string? RemoveRefLinks() => RewriteTextCells(t =>
+    public string? RemoveRefLinks() => RewriteTextCells((t, cb, cc) =>
     {
         var n = RefLinker.RemoveRefLinks(t);
         return (n, CountHrefLinks(t) - CountHrefLinks(n));
@@ -2745,11 +2766,11 @@ public sealed class ModuleReader : IDisposable
     /// Corrects permanent scripture links whose href target disagrees with
     /// the reference shown in the link text.
     /// </summary>
-    public string? FixRefLinks() => RewriteTextCells(t =>
+    public string? FixRefLinks() => RewriteTextCells((t, cb, cc) =>
         RefLinker.FixRefLinks(t));
 
-    private string? RewriteTextCells(Func<string, (string Html, int Metric)> transform,
-        Func<string, string, bool>? colFilter = null)
+    private string? RewriteTextCells(Func<string, int, int, (string Html, int Metric)> transform,
+        Func<string, string, bool>? colFilter = null, bool useRowContext = false)
     {
         try
         {
@@ -2758,6 +2779,28 @@ public sealed class ModuleReader : IDisposable
             var updates = new List<(string Table, string Col, long Id, object Val)>();
             foreach (var table in TableNames())
             {
+                // Per-row book/chapter context derived from a "title" column
+                // (journal/book modules), so relative references link correctly.
+                Dictionary<long, (int Book, int Chapter)>? rowCtx = null;
+                if (useRowContext)
+                {
+                    try
+                    {
+                        rowCtx = new Dictionary<long, (int, int)>();
+                        using var cmd = _conn.CreateCommand();
+                        cmd.CommandText = $"SELECT rowid, {QuoteIdent("title")} FROM {QuoteIdent(table)}";
+                        using var r = cmd.ExecuteReader();
+                        while (r.Read())
+                        {
+                            if (r.IsDBNull(1)) continue;
+                            var v = r.GetValue(1);
+                            var ts = v is byte[] bb ? Encoding.UTF8.GetString(bb) : v?.ToString();
+                            var (b, c) = RefLinker.ContextFromTitle(ts);
+                            if (b > 0) rowCtx[Convert.ToInt64(r.GetValue(0))] = (b, c);
+                        }
+                    }
+                    catch { rowCtx = null; }
+                }
                 List<ColumnInfo> cols;
                 try { cols = ColumnsOf(table); }
                 catch { continue; }
@@ -2794,7 +2837,8 @@ public sealed class ModuleReader : IDisposable
                         }
                         else if (raw is string s) text = s;
                         else continue;
-                        var (linked, metric) = transform(text);
+                        var (rb, rc) = rowCtx != null && rowCtx.TryGetValue(id, out var rx) ? rx : (0, 0);
+                        var (linked, metric) = transform(text, rb, rc);
                         if (linked == text) continue;
                         updates.Add((table, col.Name, id,
                             isBlob ? Encoding.UTF8.GetBytes(linked) : linked));

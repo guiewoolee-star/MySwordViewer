@@ -1173,7 +1173,7 @@ public static class Html
             for (int ri = 0; ri < result.Rows.Count; ri++)
             {
                 var row = result.Rows[ri];
-                var (ctxBook, ctxChapter) = ModuleReader.RowContext(result.Columns, row);
+                var (ctxBook, ctxChapter) = ModuleReader.RowContext(result.Columns, row, table);
                 sb.Append("<tr>");
                 for (int ci = 0; ci < row.Length; ci++)
                 {
