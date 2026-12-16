@@ -665,8 +665,9 @@ public sealed class ModuleReader : IDisposable
     }
 
     /// <summary>
-    /// Collapses repeated leading words in " / "-separated path titles:
-    /// "Matthew / Matthew 1" → "Matthew / 1", "A / A B / A B C" → "A / B / C".
+    /// Flattens " / "-separated path titles into a single label, dropping
+    /// leading words already shown by an earlier segment:
+    /// "Matthew / Matthew 1" → "Matthew 1", "A / A B / A B C" → "A B C".
     /// </summary>
     private static string DedupPathLabel(string s)
     {
@@ -688,7 +689,8 @@ public sealed class ModuleReader : IDisposable
                     break;
                 }
             }
-            sb.Append(" / ").Append(cur.Substring(strip));
+            var seg = cur.Substring(strip);
+            if (seg.Length > 0) sb.Append(' ').Append(seg);
         }
         return sb.ToString();
     }
@@ -891,7 +893,12 @@ public sealed class ModuleReader : IDisposable
                 }
                 else
                 {
-                    cellHtml = CellToHtml(val, ctxBook, ctxChapter);
+                    var dispVal = val;
+                    if (table.Equals("journal", StringComparison.OrdinalIgnoreCase)
+                        && name.Equals("title", StringComparison.OrdinalIgnoreCase)
+                        && val is string ts)
+                        dispVal = DedupPathLabel(ts);
+                    cellHtml = CellToHtml(dispVal, ctxBook, ctxChapter);
                     if (val != null && IsBible && table.Equals("Bible", StringComparison.OrdinalIgnoreCase)
                         && name.Equals("Scripture", StringComparison.OrdinalIgnoreCase))
                     {
