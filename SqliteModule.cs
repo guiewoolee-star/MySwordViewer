@@ -665,9 +665,10 @@ public sealed class ModuleReader : IDisposable
     }
 
     /// <summary>
-    /// Flattens " / "-separated path titles into a single label, dropping
-    /// leading words already shown by an earlier segment:
-    /// "Matthew / Matthew 1" → "Matthew 1", "A / A B / A B C" → "A B C".
+    /// Flattens " / "-separated path titles, dropping leading words already
+    /// shown by an earlier segment while keeping "/" between distinct paths:
+    /// "Matthew / Matthew 1" → "Matthew 1",
+    /// "Matthew / Matthew 1 / Mark" → "Matthew 1 / Mark".
     /// </summary>
     private static string DedupPathLabel(string s)
     {
@@ -689,8 +690,12 @@ public sealed class ModuleReader : IDisposable
                     break;
                 }
             }
-            var seg = cur.Substring(strip);
-            if (seg.Length > 0) sb.Append(' ').Append(seg);
+            if (strip > 0)
+            {
+                var seg = cur.Substring(strip);
+                if (seg.Length > 0) sb.Append(' ').Append(seg);
+            }
+            else sb.Append(" / ").Append(cur);
         }
         return sb.ToString();
     }
