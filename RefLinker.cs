@@ -110,7 +110,7 @@ public static class RefLinker
         A(12, "열왕기하", "열왕기하서", "왕하");
         A(13, "역대상", "역대상서", "대상");
         A(14, "역대하", "역대하서", "대하");
-        A(15, "에스라기", "에스라", "스라");
+        A(15, "에스라기", "에스라", "스라", "스");
         A(16, "느헤미야기", "느헤미야", "느");
         A(17, "에스더기", "에스더");
         A(18, "욥기", "욥기서", "욥");
@@ -985,8 +985,11 @@ public static class RefLinker
     private static readonly Regex RefRx = new(
         @"(?<![\p{L}\p{N}])(?<book>" + AliasPattern + @")" +
         @"\s*\.?\s*(?<ch>\d{1,3})" +
-        @"(?:(?:\s*[:：,]\s*(?<v>\d{1,3})" +
-        @"|\s*(?:장|章)\s*(?<v>\d{1,3})\s*(?:절|節|节)?)" +
+        @"(?:(?:\s*[:：]\s*(?<v>\d{1,3})(?!\d)" +
+        @"|\s*,\s*(?<v>\d{1,3})(?!\d)(?!\s*(?:장|章))" +
+        @"(?!\s*[,、，/／;；]\s*\d{1,3}(?!\d)(?:\s*[,、，/／;；]\s*\d{1,3}(?!\d))*\s*(?:장|章))" +
+        @"|\s*(?:장|章)\s*(?<v>\d{1,3})(?!\d)\s*(?:절|節|节)?)" +
+        @"|(?:\s*(?:장|章)(?!\s*\d))?\s*(?<chlist>(?:\s*[,、，/／;；]\s*\d{1,3}(?!\d)\s*(?:장|章)?\s*)+(?:장|章))" +
         @"|\s*(?:장|章)(?!\s*\d))?" +
         @"(?<tail>(?:\s*[-–—~]\s*(?:(?<ch2>\d{1,3})\s*[:：．.]\s*)?(?<v2>\d{1,3})(?!\s*[:：]\s*\d{1,3})\s*(?:절|節|节)?)?" +
         @"(?:(?:\s*[,、，;；]\s*(?:[Aa]nd\s+|[Oo]r\s+)?|\s+(?:[Aa]nd|[Oo]r)\s+)" +
@@ -997,7 +1000,7 @@ public static class RefLinker
 
     // Numeric MySword form: 43.3.16, 40.8.17-19
     private static readonly Regex NumRx = new(
-        @"(?<![\p{L}\d.])[bB](\d{1,2})\.(\d{1,3})\.(\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?(?![\d.])",
+        @"(?<![\p{L}\d.])[bB](\d{1,2})\.(\d{1,3})\.(\d{1,3})(?:\s*[-–—~]\s*(?<vend>\d{1,3}))?(?![\d.])",
         RegexOptions.Compiled);
 
     // "1 Esdras" / "2 Esdras" (and "1./2. Esdras") are the deuterocanonical
@@ -1084,8 +1087,8 @@ public static class RefLinker
     // allowed before the closing 절/節, optional range tail after).
     private static readonly Regex RelChRx = new(
         @"(?<![\p{L}\p{N}])(?:(?<ch>\d{1,3})\s*[:：]\s*(?<v>\d{1,3})" +
-        @"|(?<ch2>\d{1,3})\s*(?:장|章)\s*(?<v2>\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节))" +
-        @"(?:\s*[-–—~]\s*\d{1,3}(?:\s*(?:절|節|节))?)?" +
+        @"|(?<ch2>\d{1,3})\s*(?:장|章)\s*(?<v2>\d{1,3})(?:\s*[-–—~]\s*(?<vend>\d{1,3}))?\s*(?:절|節|节))" +
+        @"(?:\s*[-–—~]\s*(?<vend>\d{1,3})(?:\s*(?:절|節|节))?)?" +
         @"(?:\s*[,;、，]\s*(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
         @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)?)*",
         RegexOptions.Compiled);
@@ -1097,7 +1100,7 @@ public static class RefLinker
         @"|(?<![\p{L}\p{N}])(?<v2>\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)(?!차)" +
         @"|(?<![\p{L}\p{N}])[Vv]\.?\s*(?<v3>\d{1,3})(?![\p{N}])" +
         // shared tail: "v. 12–16", "v. 11, 12", "16절, 17절", ":16-18"
-        @"(?:\s*[-–—~]\s*\d{1,3}\s*(?:절|節|节)?" +
+        @"(?:\s*[-–—~]\s*(?<vend>\d{1,3})\s*(?:절|節|节)?" +
         @"|\s*[,;、，]\s*(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
         @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)?)*",
         RegexOptions.Compiled);
@@ -1168,8 +1171,8 @@ public static class RefLinker
         int ctxBook, int ctxChapter)
     {
         if (text.Length == 0) return;
-        var hits = new List<(int S, int E, string Disp, int Book, int Ch, int V)>();
-        var named = new List<(int S, int E, string Disp, int Book, int Ch, int V)>();
+        var hits = new List<(int S, int E, string Disp, int Book, int Ch, int V, int ECh, int EV)>();
+        var named = new List<(int S, int E, string Disp, int Book, int Ch, int V, int ECh, int EV)>();
         foreach (Match m in RefRx.Matches(text))
         {
             var bookName = m.Groups["book"].Value;
@@ -1185,7 +1188,9 @@ public static class RefLinker
             if (book <= 0 || ch < 1 || ch > 200 || (hasVerse && (v < 1 || v > 200)))
                 continue;
             if (!hasVerse && !ChapterOnlyOk(text, m, bookName)) continue;
-            hits.Add((m.Index, m.Index + m.Length, m.Value, book, ch, v));
+            var eCh = m.Groups["ch2"].Success ? int.Parse(m.Groups["ch2"].Value) : 0;
+            var eV = m.Groups["v2"].Success ? int.Parse(m.Groups["v2"].Value) : 0;
+            hits.Add((m.Index, m.Index + m.Length, m.Value, book, ch, v, eCh, eV));
             named.Add(hits[^1]);
         }
         foreach (Match m in NumRx.Matches(text))
@@ -1196,7 +1201,8 @@ public static class RefLinker
             if (book is < 1 or > 66 || ch < 1 || ch > 200 || v < 1 || v > 200) continue;
             var s0 = m.Index + 1; // skip the 'b'/'B' prefix
             var disp = m.Value[1..];
-            hits.Add((s0, m.Index + m.Length, disp, book, ch, v));
+            var eV = m.Groups["vend"].Success ? int.Parse(m.Groups["vend"].Value) : 0;
+            hits.Add((s0, m.Index + m.Length, disp, book, ch, v, 0, eV));
             named.Add(hits[^1]);
         }
         // Bookless "ch:v" / "ch장 v절" resolve against the book of the
@@ -1220,7 +1226,8 @@ public static class RefLinker
                 var v = int.Parse(vG.Value);
                 if (ch < 1 || ch > 200 || v < 1 || v > 200) continue;
                 if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
-                hits.Add((m.Index, m.Index + m.Length, m.Value, b, ch, v));
+                var eV = m.Groups["vend"].Success ? int.Parse(m.Groups["vend"].Value) : 0;
+                hits.Add((m.Index, m.Index + m.Length, m.Value, b, ch, v, 0, eV));
             }
             // Verse-only references need a book+chapter context: the chapter
             // of the nearest preceding named reference, else the page context.
@@ -1233,7 +1240,8 @@ public static class RefLinker
                 var v = int.Parse(vG.Value);
                 if (v < 1 || v > 200) continue;
                 if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
-                hits.Add((m.Index, m.Index + m.Length, m.Value, b, c, v));
+                var eV = m.Groups["vend"].Success ? int.Parse(m.Groups["vend"].Value) : 0;
+                hits.Add((m.Index, m.Index + m.Length, m.Value, b, c, v, 0, eV));
             }
         }
         if (hits.Count == 0) { sb.Append(text); return; }
@@ -1247,6 +1255,7 @@ public static class RefLinker
             {
                 sb.Append("<a href='b").Append(h.Book).Append('.').Append(h.Ch);
                 if (h.V > 0) sb.Append('.').Append(h.V);
+                AppendRangeEnd(sb, h);
                 sb.Append("'>").Append(h.Disp).Append("</a>");
             }
             else
@@ -1254,11 +1263,23 @@ public static class RefLinker
                 sb.Append("<a class=\"rx\" data-ref=\"").Append(h.Book).Append('.')
                   .Append(h.Ch);
                 if (h.V > 0) sb.Append('.').Append(h.V);
+                AppendRangeEnd(sb, h);
                 sb.Append("\">").Append(h.Disp).Append("</a>");
             }
             pos = h.E; lastEnd = h.E;
         }
         sb.Append(text, pos, text.Length - pos);
+    }
+
+    /// <summary>Appends the dash range end to a reference target:
+    /// "Mark 10:2–12" → "41.10.2-12", "Gen 1:1-2:3" → "1.1.1-2.3".</summary>
+    private static void AppendRangeEnd(StringBuilder sb,
+        (int S, int E, string Disp, int Book, int Ch, int V, int ECh, int EV) h)
+    {
+        if (h.V <= 0 || h.EV <= 0) return;
+        sb.Append('-');
+        if (h.ECh > 0 && h.ECh != h.Ch) sb.Append(h.ECh).Append('.');
+        sb.Append(h.EV);
     }
 
     private static int LookupBook(string name) =>
