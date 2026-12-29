@@ -300,16 +300,16 @@ public static class RefLinker
         A(66, "启示录", "啟示錄", "启示", "啟示", "启", "啟");
 
         // ---- German ----
-        A(1, "1. Mose", "1 Mose", "1Mose", "1Mo", "1.Mose");
-        A(2, "2. Mose", "2 Mose", "2Mose", "2Mo");
-        A(3, "3. Mose", "3 Mose", "3Mose", "3Mo");
-        A(4, "4. Mose", "4 Mose", "4Mose", "4Mo");
-        A(5, "5. Mose", "5 Mose", "5Mose", "5Mo");
+        A(1, "1. Mose", "1 Mose", "1Mose", "1Mo", "1.Mose", "1. Mos.", "1.Mos.", "1 Mos.");
+        A(2, "2. Mose", "2 Mose", "2Mose", "2Mo", "2. Mos.", "2.Mos.", "2 Mos.");
+        A(3, "3. Mose", "3 Mose", "3Mose", "3Mo", "3. Mos.", "3.Mos.", "3 Mos.");
+        A(4, "4. Mose", "4 Mose", "4Mose", "4Mo", "4. Mos.", "4.Mos.", "4 Mos.");
+        A(5, "5. Mose", "5 Mose", "5Mose", "5Mo", "5. Mos.", "5.Mos.", "5 Mos.");
         A(6, "Josua", "Jos.");
         A(7, "Richter", "Ri.");
         A(8, "Rut", "Rth.");
-        A(9, "1. Samuel", "1 Samuel", "1Sam", "1.Samuel");
-        A(10, "2. Samuel", "2 Samuel", "2Sam", "2.Samuel");
+        A(9, "1. Samuel", "1 Samuel", "1Sam", "1.Samuel", "1. Sam.", "1 Sam.", "1.Sam.");
+        A(10, "2. Samuel", "2 Samuel", "2Sam", "2.Samuel", "2. Sam.", "2 Sam.", "2.Sam.");
         A(11, "1. Könige", "1 Könige", "1Kön", "1.Könige", "1Koenige");
         A(12, "2. Könige", "2 Könige", "2Kön", "2.Könige");
         A(13, "1. Chronik", "1 Chronik", "1Chr", "1.Chronik");
@@ -323,7 +323,7 @@ public static class RefLinker
         A(21, "Prediger", "Pred.", "Pred");
         A(22, "Hohelied", "Hoheslied", "Hld.", "Hld");
         A(23, "Jesaja", "Jes.", "Jes");
-        A(24, "Jeremia", "Jer.", "Jer");
+        A(24, "Jeremia", "Jer.", "Jer", "Jerem.", "Jerem");
         A(25, "Klagelieder", "Klagelied", "Klgl.", "Klgl");
         A(26, "Hesekiel", "Hes.", "Hes");
         A(27, "Daniel", "Dan.", "Dan");
@@ -339,33 +339,33 @@ public static class RefLinker
         A(37, "Haggai", "Hag.");
         A(38, "Sacharja", "Sach.", "Sach");
         A(39, "Maleachi", "Mal.", "Mal");
-        A(40, "Matthäus", "Matthaeus", "Matt.", "Mt.", "Mt");
+        A(40, "Matthäus", "Matthaeus", "Matt.", "Mt.", "Mt", "Matth.", "Matth");
         A(41, "Markus", "Mark.", "Mk.", "Mk");
         A(42, "Lukas", "Luk.", "Lk.", "Lk");
         A(43, "Johannes", "Joh.", "Joh", "Jh.");
-        A(44, "Apostelgeschichte", "Apg.", "Apg", "Apostelgesch.");
+        A(44, "Apostelgeschichte", "Apg.", "Apg", "Apostelgesch.", "Apostelg.", "Apostelgesch", "Apgsch.", "Apgsch");
         A(45, "Römer", "Röm.", "Röm", "Rm.", "Rm");
-        A(46, "1. Korinther", "1 Korinther", "1Kor.", "1Kor", "1.Korinther");
-        A(47, "2. Korinther", "2 Korinther", "2Kor.", "2Kor", "2.Korinther");
+        A(46, "1. Korinther", "1 Korinther", "1Kor.", "1Kor", "1.Korinther", "1. Kor.", "1.Kor.", "1 Kor.", "1.Kor", "1. Kor");
+        A(47, "2. Korinther", "2 Korinther", "2Kor.", "2Kor", "2.Korinther", "2. Kor.", "2.Kor.", "2 Kor.", "2.Kor", "2. Kor");
         A(48, "Galater", "Gal.", "Gal");
         A(49, "Epheser", "Eph.", "Eph");
         A(50, "Philipper", "Phil.", "Phil", "Pp.");
         A(51, "Kolosser", "Kol.", "Kol");
-        A(52, "1. Thessalonicher", "1 Thessalonicher", "1Thess.", "1Thess");
-        A(53, "2. Thessalonicher", "2 Thessalonicher", "2Thess.", "2Thess");
-        A(54, "1. Timotheus", "1 Timotheus", "1Tim.", "1Tim");
-        A(55, "2. Timotheus", "2 Timotheus", "2Tim.", "2Tim");
+        A(52, "1. Thessalonicher", "1 Thessalonicher", "1Thess.", "1Thess", "1. Thess.", "1.Thess.", "1 Thess.", "1.Thessal.", "1. Thessal.", "1 Thessal.", "1.Thessal");
+        A(53, "2. Thessalonicher", "2 Thessalonicher", "2Thess.", "2Thess", "2. Thess.", "2.Thess.", "2 Thess.", "2.Thessal.", "2. Thessal.", "2 Thessal.", "2.Thessal");
+        A(54, "1. Timotheus", "1 Timotheus", "1Tim.", "1Tim", "1. Tim.", "1.Tim.", "1 Tim.", "1.Timoth.", "1. Timoth.", "1 Timoth.", "1.Timoth");
+        A(55, "2. Timotheus", "2 Timotheus", "2Tim.", "2Tim", "2. Tim.", "2.Tim.", "2 Tim.", "2.Timoth.", "2. Timoth.", "2 Timoth.", "2.Timoth");
         A(56, "Titus", "Tit.", "Tit");
         A(57, "Philemon", "Phlm.", "Phlm", "Philem.");
         A(58, "Hebräer", "Hebr.", "Hebr", "Heb");
         A(59, "Jakobus", "Jak.", "Jak");
-        A(60, "1. Petrus", "1 Petrus", "1Petr.", "1Petr", "1.Petrus");
-        A(61, "2. Petrus", "2 Petrus", "2Petr.", "2Petr", "2.Petrus");
-        A(62, "1. Johannes", "1 Johannes", "1Joh.", "1Joh", "1.Johannes");
-        A(63, "2. Johannes", "2 Johannes", "2Joh.", "2Joh", "2.Johannes");
-        A(64, "3. Johannes", "3 Johannes", "3Joh.", "3Joh", "3.Johannes");
+        A(60, "1. Petrus", "1 Petrus", "1Petr.", "1Petr", "1.Petrus", "1. Petri", "1 Petri", "1.Petri", "1Petri");
+        A(61, "2. Petrus", "2 Petrus", "2Petr.", "2Petr", "2.Petrus", "2. Petri", "2 Petri", "2.Petri", "2Petri");
+        A(62, "1. Johannes", "1 Johannes", "1Joh.", "1Joh", "1.Johannes", "1. Joh.", "1.Joh.", "1 Joh.", "1. Joh", "1.Joh", "1 Joh", "1.Joh.");
+        A(63, "2. Johannes", "2 Johannes", "2Joh.", "2Joh", "2.Johannes", "2. Joh.", "2.Joh.", "2 Joh.", "2. Joh", "2.Joh", "2 Joh", "2.Joh.");
+        A(64, "3. Johannes", "3 Johannes", "3Joh.", "3Joh", "3.Johannes", "3. Joh.", "3.Joh.", "3 Joh.", "3. Joh", "3.Joh", "3 Joh", "3.Joh.");
         A(65, "Judas", "Jud.", "Jud");
-        A(66, "Offenbarung", "Offb.", "Offb", "Apk.", "Apk");
+        A(66, "Offenbarung", "Offb.", "Offb", "Apk.", "Apk", "Offbg.", "Offenb.", "Off.");
 
         // ---- French ----
         A(1, "Genèse", "Genese", "Gen.", "Gen");
@@ -984,17 +984,28 @@ public static class RefLinker
     // "Book ch장 v절", "Book ch章v節", German "Book ch,v"
     private static readonly Regex RefRx = new(
         @"(?<![\p{L}\p{N}])(?<book>" + AliasPattern + @")" +
-        @"\s*\.?\s*(?<ch>\d{1,3})" +
+        @"\s*[.,]?\s*(?<ch>\d{1,3})" +
         @"(?:(?:\s*[:：]\s*(?<v>\d{1,3})(?!\d)" +
         @"|\s*,\s*(?<v>\d{1,3})(?!\d)(?!\s*(?:장|章))" +
         @"(?!\s*[,、，/／;；]\s*\d{1,3}(?!\d)(?:\s*[,、，/／;；]\s*\d{1,3}(?!\d))*\s*(?:장|章))" +
-        @"|\s*(?:장|章)\s*(?<v>\d{1,3})(?!\d)\s*(?:절|節|节)?)" +
+        @"|\s*\.\s*(?<v>\d{1,3})(?!\d)" +
+        @"|\s*(?:장|章)\s*(?<v>\d{1,3})(?!\d)(?:\s*(?:절|節|节))?)" +
         @"|(?:\s*(?:장|章)(?!\s*\d))?\s*(?<chlist>(?:\s*[,、，/／;；]\s*\d{1,3}(?!\d)\s*(?:장|章)?\s*)+(?:장|章))" +
         @"|\s*(?:장|章)(?!\s*\d))?" +
-        @"(?<tail>(?:\s*[-–—~]\s*(?:(?<ch2>\d{1,3})\s*[:：．.]\s*)?(?<v2>\d{1,3})(?!\s*[:：]\s*\d{1,3})\s*(?:절|節|节)?)?" +
-        @"(?:(?:\s*[,、，;；]\s*(?:[Aa]nd\s+|[Oo]r\s+)?|\s+(?:[Aa]nd|[Oo]r)\s+)" +
-        @"(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))" +
-        @"(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?\s*(?:절|節|节)?)*)" +
+        @"(?<tail>(?:\s*[-–—~]\s*(?:(?<ch2>\d{1,3})\s*[:：．]\s*)?(?<v2>\d{1,3})(?!\s*[:：]\s*\d{1,3})(?:\s*(?:절|節|节))?)?" +
+        // Verse-list items after , . ; or a conjunction (and/or/und/u./oder/mit).
+        // Items after ";" or a conjunction must not be "N,M" — that is a
+        // German chapter:verse ("; 12,18") handled by RelChCommaRx instead.
+        @"(?:(?:\s*[,、，.]\s*(?:[Aa]nd\s+|[Oo]r\s+|[Uu]nd\s+|[Uu]\.\s+|[Oo]der\s+|[Mm]it\s+)?)" +
+        @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)" +
+        @"(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?(?:\s*(?:절|節|节))?" +
+        @"|\s*;\s*(?:[Aa]nd\s+|[Oo]r\s+|[Uu]nd\s+|[Uu]\.\s+|[Oo]der\s+|[Mm]it\s+)?" +
+        @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!,\d{1,3}(?!\d))" +
+        @"(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?(?:\s*(?:절|節|节))?" +
+        @"|\s+(?:[Aa]nd|[Oo]r|[Uu]nd|[Uu]\.|[Oo]der|[Mm]it)\s+" +
+        @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!,\d{1,3}(?!\d))" +
+        @"(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?(?:\s*(?:절|節|节))?)*)" +
+        @"(?:\s+bis\s+(?:(?<bisCh>\d{1,3})\s*[,.:：]\s*)?(?<bisV>\d{1,3})(?!\d))?" +
         @"(?:\s*(?:절|節|节|verses?|vv?\.))?",
         RegexOptions.Compiled);
 
@@ -1089,8 +1100,8 @@ public static class RefLinker
         @"(?<![\p{L}\p{N}])(?:(?<ch>\d{1,3})\s*[:：]\s*(?<v>\d{1,3})" +
         @"|(?<ch2>\d{1,3})\s*(?:장|章)\s*(?<v2>\d{1,3})(?:\s*[-–—~]\s*(?<vend>\d{1,3}))?\s*(?:절|節|节))" +
         @"(?:\s*[-–—~]\s*(?<vend>\d{1,3})(?:\s*(?:절|節|节))?)?" +
-        @"(?:\s*[,;、，]\s*(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
-        @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)?)*",
+        @"(?:\s*[,;、，]\s*(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
+        @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?(?:\s*(?:절|節|节))?)*",
         RegexOptions.Compiled);
 
     // Verse-only references resolved against the current book+chapter:
@@ -1100,9 +1111,24 @@ public static class RefLinker
         @"|(?<![\p{L}\p{N}])(?<v2>\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)(?!차)" +
         @"|(?<![\p{L}\p{N}])[Vv]\.?\s*(?<v3>\d{1,3})(?![\p{N}])" +
         // shared tail: "v. 12–16", "v. 11, 12", "16절, 17절", ":16-18"
-        @"(?:\s*[-–—~]\s*(?<vend>\d{1,3})\s*(?:절|節|节)?" +
-        @"|\s*[,;、，]\s*(?!(?:\d{1,3})\s*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
-        @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)?)*",
+        @"(?:\s*[-–—~]\s*(?<vend>\d{1,3})(?:\s*(?:절|節|节))?" +
+        @"|\s*[,;、，]\s*(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
+        @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?(?:\s*(?:절|節|节))?)*",
+        RegexOptions.Compiled);
+
+    // German bookless "ch,v" ("12,18") right after ";", "(", or a
+    // conjunction ("und", "u.", "oder"): "Spr. 26,20; 12,18" →
+    // Prov 12:18, "1. Joh. 2,3 und 3,14" → 1Jn 3:14, "Jesaja (46,9-11)".
+    // The restricted prefixes keep decimal numbers ("12,18 Euro") from
+    // being read as references.
+    private static readonly Regex RelChCommaRx = new(
+        @"(?:(?<=[;；(])\s*|(?<![\p{L}\p{N}])(?:und|u\.|oder)\s+)" +
+        @"(?<ch>\d{1,3})\s*,\s*(?<v>\d{1,3})(?!\d)" +
+        @"(?:\s*[-–—~]\s*(?<vend>\d{1,3}))?" +
+        @"(?:\s+bis\s+(?:(?<bisCh>\d{1,3})\s*[,.:：]\s*)?(?<bisV>\d{1,3})(?!\d))?" +
+        @"(?:\s*[.,、，]\s*" +
+        @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
+        @"\d{1,3}(?!\d)(?!,\d{1,3}(?!\d))(?:\s*[-–—~]\s*\d{1,3})?)*",
         RegexOptions.Compiled);
 
     /// <summary>
@@ -1190,6 +1216,11 @@ public static class RefLinker
             if (!hasVerse && !ChapterOnlyOk(text, m, bookName)) continue;
             var eCh = m.Groups["ch2"].Success ? int.Parse(m.Groups["ch2"].Value) : 0;
             var eV = m.Groups["v2"].Success ? int.Parse(m.Groups["v2"].Value) : 0;
+            if (m.Groups["bisV"].Success)
+            {
+                eV = int.Parse(m.Groups["bisV"].Value);
+                if (m.Groups["bisCh"].Success) eCh = int.Parse(m.Groups["bisCh"].Value);
+            }
             hits.Add((m.Index, m.Index + m.Length, m.Value, book, ch, v, eCh, eV));
             named.Add(hits[^1]);
         }
@@ -1205,35 +1236,77 @@ public static class RefLinker
             hits.Add((s0, m.Index + m.Length, disp, book, ch, v, 0, eV));
             named.Add(hits[^1]);
         }
-        // Bookless "ch:v" / "ch장 v절" resolve against the book of the
-        // nearest preceding named reference in the same text ("창세기 4:16,
-        // 5:21" → Gen 5:21), falling back to the context book.
-        if (ctxBook is >= 1 and <= 66 || hits.Count > 0)
+        // Bookless references resolve against the book of the nearest
+        // preceding named reference in the same text ("창세기 4:16,
+        // 5:21" → Gen 5:21), then a bare book-name mention ("Jesaja
+        // (46,9-11)"), then the page context.
+        List<Match>? titleBookMatches = null;
+        int BookNameBefore(int pos)
         {
-            (int Book, int Ch) LastRefBefore(int pos)
+            if (titleBookMatches == null)
             {
-                for (int k = named.Count - 1; k >= 0; k--)
-                    if (named[k].E <= pos) return (named[k].Book, named[k].Ch);
-                return (ctxBook, ctxChapter);
+                var mc = TitleBookRx.Matches(text);
+                titleBookMatches = new List<Match>(mc.Count);
+                foreach (Match m in mc) titleBookMatches.Add(m);
             }
-            foreach (Match m in RelChRx.Matches(text))
+            var b = 0;
+            foreach (var m in titleBookMatches)
             {
-                var (b, _) = LastRefBefore(m.Index);
-                if (b is < 1 or > 66) continue;
-                var chG = m.Groups["ch"].Success ? m.Groups["ch"] : m.Groups["ch2"];
-                var vG = m.Groups["v"].Success ? m.Groups["v"] : m.Groups["v2"];
-                var ch = int.Parse(chG.Value);
-                var v = int.Parse(vG.Value);
-                if (ch < 1 || ch > 200 || v < 1 || v > 200) continue;
-                if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
-                var eV = m.Groups["vend"].Success ? int.Parse(m.Groups["vend"].Value) : 0;
-                hits.Add((m.Index, m.Index + m.Length, m.Value, b, ch, v, 0, eV));
+                if (m.Index >= pos) break;
+                var bb = LookupBook(m.Groups["book"].Value);
+                if (bb > 0) b = bb;
             }
-            // Verse-only references need a book+chapter context: the chapter
-            // of the nearest preceding named reference, else the page context.
+            return b;
+        }
+        (int Book, int Ch) CtxBefore(int pos)
+        {
+            for (int k = named.Count - 1; k >= 0; k--)
+                if (named[k].E <= pos) return (named[k].Book, named[k].Ch);
+            var bn = BookNameBefore(pos);
+            return bn > 0 ? (bn, ctxChapter) : (ctxBook, ctxChapter);
+        }
+        foreach (Match m in RelChRx.Matches(text))
+        {
+            var (b, _) = CtxBefore(m.Index);
+            if (b is < 1 or > 66) continue;
+            var chG = m.Groups["ch"].Success ? m.Groups["ch"] : m.Groups["ch2"];
+            var vG = m.Groups["v"].Success ? m.Groups["v"] : m.Groups["v2"];
+            var ch = int.Parse(chG.Value);
+            var v = int.Parse(vG.Value);
+            if (ch < 1 || ch > 200 || v < 1 || v > 200) continue;
+            if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
+            var eV = m.Groups["vend"].Success ? int.Parse(m.Groups["vend"].Value) : 0;
+            hits.Add((m.Index, m.Index + m.Length, m.Value, b, ch, v, 0, eV));
+        }
+        // German bookless "ch,v" ("; 12,18", "und 3,14", "(46,9-11)").
+        foreach (Match m in RelChCommaRx.Matches(text))
+        {
+            var (b, _) = CtxBefore(m.Index);
+            if (b is < 1 or > 66) continue;
+            var ch = int.Parse(m.Groups["ch"].Value);
+            var v = int.Parse(m.Groups["v"].Value);
+            if (ch < 1 || ch > 200 || v < 1 || v > 200) continue;
+            if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
+            var sAdj = m.Groups["ch"].Index;
+            var eAdj = m.Index + m.Length;
+            var eV = m.Groups["vend"].Success ? int.Parse(m.Groups["vend"].Value) : 0;
+            var eCh = 0;
+            if (m.Groups["bisV"].Success)
+            {
+                eV = int.Parse(m.Groups["bisV"].Value);
+                if (m.Groups["bisCh"].Success) eCh = int.Parse(m.Groups["bisCh"].Value);
+            }
+            hits.Add((sAdj, eAdj, text[sAdj..eAdj], b, ch, v, eCh, eV));
+        }
+        // Verse-only references need a book+chapter context: the chapter
+        // of the nearest preceding named reference, else the page context.
+        _ = BookNameBefore(int.MaxValue); // populate titleBookMatches for the gate
+        if (ctxBook is >= 1 and <= 66 || hits.Count > 0 ||
+            (titleBookMatches?.Count ?? 0) > 0)
+        {
             foreach (Match m in RelVRx.Matches(text))
             {
-                var (b, c) = LastRefBefore(m.Index);
+                var (b, c) = CtxBefore(m.Index);
                 if (b is < 1 or > 66 || c < 1) continue;
                 var vG = m.Groups["v1"].Success ? m.Groups["v1"]
                     : m.Groups["v2"].Success ? m.Groups["v2"] : m.Groups["v3"];
