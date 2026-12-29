@@ -1393,7 +1393,7 @@ public static class RefLinker
             @"(?<![\p{L}\p{N}])(?:(?<ch>\d{1,3})\s*[:：]\s*(?<v>\d{1,3})" + krAlt + @")" +
             @"(?:\s*[-–—~]\s*(?<vend>\d{1,3})(?:\s*(?:절|節|节))?)?" +
             @"(?:\s*[,;、，]\s*(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
-            @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?(?:\s*(?:절|節|节))?)*";
+            @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))(?:\s*[-–—~]\s*\d{1,3})?(?:\s*(?:절|節|节))?)*";
     }
 
     private static readonly ConcurrentDictionary<string, Regex> RelVRxCache = new();
@@ -1414,7 +1414,89 @@ public static class RefLinker
             // shared tail: "v. 12–16", "v. 11, 12", "16절, 17절", ":16-18"
             @"(?:\s*[-–—~]\s*(?<vend>\d{1,3})(?:\s*(?:절|節|节))?" +
             @"|\s*[,;、，]\s*(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
-            @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?(?:\s*(?:절|節|节))?)*";
+            @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))(?:\s*[-–—~]\s*\d{1,3})?(?:\s*(?:절|節|节))?)*";
+    }
+
+    // Verse-list item finder: re-scans the tail of a reference match so each
+    // listed verse becomes its own anchor ("3:16, 17, 18" → 16/17/18 links).
+    // Group iN spans the item core (digits+range+절 suffix) — its Index is the
+    // first digit; vN/cN/eN hold verse, range chapter and range end verse.
+    private static string BuildRefItemPattern(LangSpec s)
+    {
+        string Core(string p, bool commaGuard)
+        {
+            var g = commaGuard ? @"(?!,\d{1,3}(?!\d))" : "";
+            return @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
+                @"(?<" + p + @"v>\d{1,3})(?!\d)" + g +
+                @"(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))" +
+                @"(?:\s*[-–—~]\s*(?:(?<" + p + @"c>\d{1,3})\s*[:：．]\s*)?(?<" + p + @"e>\d{1,3}))?" +
+                @"(?:\s*(?:절|節|节))?";
+        }
+        return
+            @"(?:\s*[,、，.]\s*(?:" + s.ConjPre + @")?)(?<i1>" + Core("a", false) + @")" +
+            @"|(?:\s*;\s*(?:" + s.ConjPre + @")?)(?<i2>" + Core("b", true) + @")" +
+            @"|(?:\s+(?:" + s.ConjSp + @")\s+)(?<i3>" + Core("c", true) + @")";
+    }
+
+    private static string BuildRelChItemPattern(LangSpec s) =>
+        @"(?:\s*[,;、，]\s*)(?<i1>" +
+        @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
+        @"(?<av>\d{1,3})(?!\d)(?!\s*[:：]\s*\d{1,3})" +
+        @"(?:\s*[-–—~]\s*(?<ae>\d{1,3}))?(?:\s*(?:절|節|节))?)";
+
+    private static string BuildRelChCommaItemPattern(LangSpec s) =>
+        @"(?:\s*[.,、，]\s*)(?<i1>" +
+        @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
+        @"(?<av>\d{1,3})(?!\d)(?!,\d{1,3}(?!\d))" +
+        @"(?:\s*[-–—~]\s*(?<ae>\d{1,3}))?)";
+
+    private static readonly ConcurrentDictionary<string, Regex> RefItemRxCache = new();
+    private static Regex? RefItemRxFor(LangSpec s) =>
+        RefItemRxCache.GetOrAdd(s.Key, _ => new Regex(BuildRefItemPattern(s), RegexOptions.Compiled));
+    private static readonly ConcurrentDictionary<string, Regex> RelChItemRxCache = new();
+    private static Regex RelChItemRxFor(LangSpec s) =>
+        RelChItemRxCache.GetOrAdd(s.Key, _ => new Regex(BuildRelChItemPattern(s), RegexOptions.Compiled));
+    private static readonly ConcurrentDictionary<string, Regex> RelChCommaItemRxCache = new();
+    private static Regex RelChCommaItemRxFor(LangSpec s) =>
+        RelChCommaItemRxCache.GetOrAdd(s.Key, _ => new Regex(BuildRelChCommaItemPattern(s), RegexOptions.Compiled));
+
+    private static readonly ConcurrentDictionary<string, Regex> BisStartRxCache = new();
+    private static int BisClauseStart(LangSpec s, string text, int from, int to)
+    {
+        if (s.Bis.Length == 0 || from >= to) return to;
+        var rx = BisStartRxCache.GetOrAdd(s.Key,
+            _ => new Regex(@"\s+" + s.Bis + @"\s+", RegexOptions.Compiled));
+        var m = rx.Match(text, from);
+        return m.Success && m.Index < to ? m.Index : to;
+    }
+
+    private static List<(int S, int E, int V, int ECh, int EV)> FindItems(
+        Regex? rx, string text, int from, int to)
+    {
+        var list = new List<(int S, int E, int V, int ECh, int EV)>();
+        if (rx == null || from >= to) return list;
+        foreach (Match im in rx.Matches(text, from))
+        {
+            if (im.Index >= to) break;
+            var prefs = new[] { "a", "b", "c" };
+            for (int k = 0; k < 3; k++)
+            {
+                var core = im.Groups["i" + (k + 1)];
+                if (!core.Success) continue;
+                var p = prefs[k];
+                var vg = im.Groups[p + "v"];
+                if (!vg.Success) break;
+                var v = int.Parse(vg.Value);
+                if (v < 1 || v > 200) break;
+                var cg = im.Groups[p + "c"];
+                var eg = im.Groups[p + "e"];
+                list.Add((core.Index, core.Index + core.Length, v,
+                    cg.Success ? int.Parse(cg.Value) : 0,
+                    eg.Success ? int.Parse(eg.Value) : 0));
+                break;
+            }
+        }
+        return list;
     }
 
     private static readonly ConcurrentDictionary<string, Regex?> RelChCommaRxCache = new();
@@ -1532,6 +1614,24 @@ public static class RefLinker
                 eV = int.Parse(m.Groups["bisV"].Value);
                 if (m.Groups["bisCh"].Success) eCh = int.Parse(m.Groups["bisCh"].Value);
             }
+            // Verse-list items (", 17", ".29", " und 18") become separate
+            // anchors so every listed verse is reachable.
+            if (hasVerse && !m.Groups["chlist"].Success)
+            {
+                var coreEnd = m.Groups["v"].Index + m.Groups["v"].Length;
+                if (m.Groups["v2"].Success)
+                    coreEnd = Math.Max(coreEnd, m.Groups["v2"].Index + m.Groups["v2"].Length);
+                var scanEnd = BisClauseStart(spec, text, coreEnd, m.Index + m.Length);
+                var items = FindItems(RefItemRxFor(spec), text, coreEnd, scanEnd);
+                if (items.Count > 0)
+                {
+                    hits.Add((m.Index, coreEnd, text[m.Index..coreEnd], book, ch, v, eCh, eV));
+                    named.Add(hits[^1]);
+                    foreach (var it in items)
+                        hits.Add((it.S, it.E, text[it.S..it.E], book, ch, it.V, it.ECh, it.EV));
+                    continue;
+                }
+            }
             hits.Add((m.Index, m.Index + m.Length, m.Value, book, ch, v, eCh, eV));
             named.Add(hits[^1]);
         }
@@ -1587,6 +1687,17 @@ public static class RefLinker
             if (ch < 1 || ch > 200 || v < 1 || v > 200) continue;
             if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
             var eV = m.Groups["vend"].Success ? int.Parse(m.Groups["vend"].Value) : 0;
+            var scanFrom = vG.Index + vG.Length;
+            if (m.Groups["vend"].Success)
+                scanFrom = Math.Max(scanFrom, m.Groups["vend"].Index + m.Groups["vend"].Length);
+            var relItems = FindItems(RelChItemRxFor(spec), text, scanFrom, m.Index + m.Length);
+            if (relItems.Count > 0)
+            {
+                hits.Add((m.Index, scanFrom, text[m.Index..scanFrom], b, ch, v, 0, eV));
+                foreach (var it in relItems)
+                    hits.Add((it.S, it.E, text[it.S..it.E], b, ch, it.V, it.ECh, it.EV));
+                continue;
+            }
             hits.Add((m.Index, m.Index + m.Length, m.Value, b, ch, v, 0, eV));
         }
         // German bookless "ch,v" ("; 12,18", "und 3,14", "(46,9-11)").
@@ -1608,6 +1719,19 @@ public static class RefLinker
             {
                 eV = int.Parse(m.Groups["bisV"].Value);
                 if (m.Groups["bisCh"].Success) eCh = int.Parse(m.Groups["bisCh"].Value);
+            }
+            var scanFrom = m.Groups["v"].Index + m.Groups["v"].Length;
+            if (m.Groups["vend"].Success)
+                scanFrom = Math.Max(scanFrom, m.Groups["vend"].Index + m.Groups["vend"].Length);
+            if (m.Groups["bisV"].Success)
+                scanFrom = Math.Max(scanFrom, m.Groups["bisV"].Index + m.Groups["bisV"].Length);
+            var commaItems = FindItems(RelChCommaItemRxFor(spec), text, scanFrom, eAdj);
+            if (commaItems.Count > 0)
+            {
+                hits.Add((sAdj, scanFrom, text[sAdj..scanFrom], b, ch, v, eCh, eV));
+                foreach (var it in commaItems)
+                    hits.Add((it.S, it.E, text[it.S..it.E], b, ch, it.V, it.ECh, it.EV));
+                continue;
             }
             hits.Add((sAdj, eAdj, text[sAdj..eAdj], b, ch, v, eCh, eV));
         }
