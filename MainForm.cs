@@ -663,6 +663,12 @@ public class MainForm : Form
                 case "addcolsave":
                     HandleAddColSave(root);
                     break;
+                case "colmove":
+                    HandleColMove(root);
+                    break;
+                case "coldel":
+                    HandleColDel(root);
+                    break;
                 case "insert":
                     HandleInsert(root);
                     break;
@@ -1170,6 +1176,56 @@ public class MainForm : Form
                 return;
             }
             _status.Text = Lang.T("h_colAdded") + " " + Lang.T("s_backup", Path.GetFileName(_backupPath));
+            DispatchTable(table, 0);
+        }
+        catch (Exception ex)
+        {
+            PostJson(new { action = "saveerr", msg = ex.Message });
+        }
+    }
+
+    private void HandleColMove(JsonElement root)
+    {
+        if (_module == null) return;
+        var table = root.GetProperty("table").GetString() ?? "";
+        var name = root.GetProperty("name").GetString() ?? "";
+        var dir = root.TryGetProperty("dir", out var d) && d.ValueKind == JsonValueKind.Number
+            ? d.GetInt32() : 0;
+        try
+        {
+            var berr = EnsureBackup();
+            if (berr != null) { PostJson(new { action = "saveerr", msg = berr }); return; }
+            var err = _module.MoveColumn(table, name, dir);
+            if (err != null)
+            {
+                PostJson(new { action = "saveerr", msg = err });
+                return;
+            }
+            _status.Text = Lang.T("h_colMoved") + " " + Lang.T("s_backup", Path.GetFileName(_backupPath));
+            DispatchTable(table, 0);
+        }
+        catch (Exception ex)
+        {
+            PostJson(new { action = "saveerr", msg = ex.Message });
+        }
+    }
+
+    private void HandleColDel(JsonElement root)
+    {
+        if (_module == null) return;
+        var table = root.GetProperty("table").GetString() ?? "";
+        var name = root.GetProperty("name").GetString() ?? "";
+        try
+        {
+            var berr = EnsureBackup();
+            if (berr != null) { PostJson(new { action = "saveerr", msg = berr }); return; }
+            var err = _module.DropColumn(table, name);
+            if (err != null)
+            {
+                PostJson(new { action = "saveerr", msg = err });
+                return;
+            }
+            _status.Text = Lang.T("h_colDeleted") + " " + Lang.T("s_backup", Path.GetFileName(_backupPath));
             DispatchTable(table, 0);
         }
         catch (Exception ex)

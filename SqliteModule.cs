@@ -3363,6 +3363,97 @@ public sealed class ModuleReader : IDisposable
         catch (Exception ex) { return ex.Message; }
     }
 
+    /// <summary>Drops a column. Restricted to the single-row Details table —
+    /// other tables may carry constraints/triggers/FTS that a rebuild could
+    /// break, and SQLite's DROP COLUMN is only safe for simple schemas.</summary>
+    public string? DropColumn(string table, string name)
+    {
+        if (!table.Equals("Details", StringComparison.OrdinalIgnoreCase))
+            return Lang.T("s_colDetailsOnly");
+        name = (name ?? "").Trim();
+        if (name.Length == 0) return Lang.T("s_colNameInvalid");
+        try
+        {
+            if (!ColumnsOf(table).Any(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                return Lang.T("s_colNotFound", name);
+            using var wconn = new SqliteConnection($"Data Source=\"{_path}\"");
+            wconn.Open();
+            using var cmd = wconn.CreateCommand();
+            cmd.CommandText = $"ALTER TABLE {QuoteIdent(table)} DROP COLUMN {QuoteIdent(name)}";
+            cmd.ExecuteNonQuery();
+            return null;
+        }
+        catch (Exception ex) { return ex.Message; }
+    }
+
+    /// <summary>Moves a column one position left (dir=-1) or right (dir=+1)
+    /// by rebuilding the Details table with reordered columns.</summary>
+    public string? MoveColumn(string table, string name, int dir)
+    {
+        if (!table.Equals("Details", StringComparison.OrdinalIgnoreCase))
+            return Lang.T("s_colDetailsOnly");
+        name = (name ?? "").Trim();
+        if (dir is not (-1 or 1)) return Lang.T("s_colNameInvalid");
+        try
+        {
+            // Read full column defs (cid order = display order).
+            var defs = new List<(int Cid, string Name, string Type, bool NotNull, string? Dflt, int Pk)>();
+            using (var pc = _conn.CreateCommand())
+            {
+                pc.CommandText = $"PRAGMA table_info({QuoteIdent(table)})";
+                using var pr = pc.ExecuteReader();
+                while (pr.Read())
+                    defs.Add((pr.GetInt32(0), pr.GetString(1),
+                        pr.IsDBNull(2) ? "" : pr.GetString(2) ?? "",
+                        pr.GetInt32(3) != 0,
+                        pr.IsDBNull(4) ? null : pr.GetString(4),
+                        pr.GetInt32(5)));
+            }
+            var idx = defs.FindIndex(d => d.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (idx < 0) return Lang.T("s_colNotFound", name);
+            var swap = idx + dir;
+            if (swap < 0 || swap >= defs.Count) return null; // already at edge
+            (defs[idx], defs[swap]) = (defs[swap], defs[idx]);
+
+            static string DefSql((int Cid, string Name, string Type, bool NotNull, string? Dflt, int Pk) d)
+            {
+                var s = QuoteIdent(d.Name);
+                if (d.Type.Length > 0) s += " " + d.Type;
+                if (d.Pk > 0) s += " PRIMARY KEY";
+                else if (d.NotNull) s += " NOT NULL";
+                if (d.Dflt != null) s += " DEFAULT " + d.Dflt;
+                return s;
+            }
+            var qt = QuoteIdent(table);
+            var tmp = QuoteIdent(table + "__mv");
+            var colList = string.Join(", ", defs.Select(d => QuoteIdent(d.Name)));
+            using var wconn = new SqliteConnection($"Data Source=\"{_path}\"");
+            wconn.Open();
+            using var tx = wconn.BeginTransaction();
+            using (var c = wconn.CreateCommand())
+            {
+                c.Transaction = tx;
+                c.CommandText = $"CREATE TABLE {tmp} ({string.Join(", ", defs.Select(DefSql))})";
+                c.ExecuteNonQuery();
+            }
+            using (var c = wconn.CreateCommand())
+            {
+                c.Transaction = tx;
+                c.CommandText = $"INSERT INTO {tmp} ({colList}) SELECT {colList} FROM {qt}";
+                c.ExecuteNonQuery();
+            }
+            using (var c = wconn.CreateCommand())
+            {
+                c.Transaction = tx;
+                c.CommandText = $"DROP TABLE {qt}; ALTER TABLE {tmp} RENAME TO \"{table.Replace("\"", "\"\"")}\"";
+                c.ExecuteNonQuery();
+            }
+            tx.Commit();
+            return null;
+        }
+        catch (Exception ex) { return ex.Message; }
+    }
+
     /// <summary>Shared markup for a BLOB cell editor (file pick / clear).</summary>
     private static string BlobCellHtml(string col, long size, string name)
     {

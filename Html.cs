@@ -868,6 +868,17 @@ public static class Html
                 if(cb){ e.preventDefault();
                     send({action:'addcol',table:cb.getAttribute('data-table')});
                     return; }
+                var cm=e.target.closest('.colmv');
+                if(cm){ e.preventDefault();
+                    send({action:'colmove',table:cm.getAttribute('data-table'),
+                          name:cm.getAttribute('data-col'),dir:parseInt(cm.getAttribute('data-dir'))||0});
+                    return; }
+                var cd=e.target.closest('.coldel');
+                if(cd){ e.preventDefault();
+                    warnDelete(L['h_delColMsg'].replace('{0}',cd.getAttribute('data-col')),
+                        function(){ send({action:'coldel',table:cd.getAttribute('data-table'),name:cd.getAttribute('data-col')}); },
+                        L['k_delete']);
+                    return; }
                 var ib=e.target.closest('.insrowbtn');
                 if(ib){ e.preventDefault();
                     send({action:'newrow',table:ib.getAttribute('data-table'),after:parseInt(ib.getAttribute('data-after'))||0});
@@ -1183,8 +1194,24 @@ public static class Html
         {
             bool canEdit = result.Ordered && result.RowIds.Count == result.Rows.Count;
             sb.Append("<table class=\"db\"><thead><tr>");
-            foreach (var c in result.Columns)
-                sb.Append($"<th>{WebUtility.HtmlEncode(c)}</th>");
+            for (int ci = 0; ci < result.Columns.Count; ci++)
+            {
+                var c = result.Columns[ci];
+                sb.Append("<th>").Append(WebUtility.HtmlEncode(c));
+                if (isDetails)
+                {
+                    var encC = WebUtility.HtmlEncode(c);
+                    var tAttr = $"data-table=\"{WebUtility.HtmlEncode(table)}\" data-col=\"{encC}\"";
+                    sb.Append(" <span class=\"colops\" style=\"white-space:nowrap\">");
+                    if (ci > 0)
+                        sb.Append($"<button class=\"colmv ghost\" {tAttr} data-dir=\"-1\" title=\"{WebUtility.HtmlEncode(Lang.T("h_moveColTitle"))}\" style=\"font-size:11px;padding:0 4px\">&#9664;</button>");
+                    if (ci < result.Columns.Count - 1)
+                        sb.Append($"<button class=\"colmv ghost\" {tAttr} data-dir=\"1\" title=\"{WebUtility.HtmlEncode(Lang.T("h_moveColTitle"))}\" style=\"font-size:11px;padding:0 4px\">&#9654;</button>");
+                    sb.Append($"<button class=\"coldel ghost\" {tAttr} title=\"{WebUtility.HtmlEncode(Lang.T("h_delColTitle"))}\" style=\"font-size:11px;padding:0 4px\">&#10005;</button>");
+                    sb.Append("</span>");
+                }
+                sb.Append("</th>");
+            }
             if (canEdit) sb.Append("<th style=\"width:120px\"></th>");
             sb.Append("</tr></thead><tbody>");
             for (int ri = 0; ri < result.Rows.Count; ri++)
