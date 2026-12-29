@@ -93,7 +93,7 @@ public static class RefLinker
         A(63, "2 John", "2John", "2Jn", "2Jo", "2Jhn");
         A(64, "3 John", "3John", "3Jn", "3Jo", "3Jhn");
         A(65, "Jude", "Jude", "Jud");
-        A(66, "Revelation", "Revelation", "Rev", "Re", "Rv", "Apocalypse", "Apoc", "Ap.");
+        A(66, "Revelation", "Revelation", "Rev", "Re", "Rv", "Apocalypse", "Apoc");
 
         // ---- Korean ----
         A(1, "창세기", "창세기서", "창");
@@ -343,7 +343,7 @@ public static class RefLinker
         A(41, "Markus", "Mark.", "Mk.", "Mk");
         A(42, "Lukas", "Luk.", "Lk.", "Lk");
         A(43, "Johannes", "Joh.", "Joh", "Jh.");
-        A(44, "Apostelgeschichte", "Apg.", "Apg", "Apostelgesch.", "Apostelg.", "Apostelgesch", "Apgsch.", "Apgsch");
+        A(44, "Apostelgeschichte", "Apg.", "Apg", "Apostelgesch.", "Apostelg.", "Apostelgesch", "Apgsch.", "Apgsch", "Ap.");
         A(45, "Römer", "Röm.", "Röm", "Rm.", "Rm");
         A(46, "1. Korinther", "1 Korinther", "1Kor.", "1Kor", "1.Korinther", "1. Kor.", "1.Kor.", "1 Kor.", "1.Kor", "1. Kor");
         A(47, "2. Korinther", "2 Korinther", "2Kor.", "2Kor", "2.Korinther", "2. Kor.", "2.Kor.", "2 Kor.", "2.Kor", "2. Kor");
@@ -569,7 +569,7 @@ public static class RefLinker
         A(63, "2 João", "2Jo.", "2Jo", "2 João");
         A(64, "3 João", "3Jo.", "3Jo", "3 João");
         A(65, "Judas", "Jd.", "Jd");
-        A(66, "Apocalipse", "Ap.", "Ap", "Apoc");
+        A(66, "Apocalipse", "Ap", "Apoc");
 
         // ---- Italian ----
         A(1, "Genesi", "Gen.", "Gen");
@@ -637,7 +637,7 @@ public static class RefLinker
         A(63, "2 Giovanni", "2Gv.", "2Gv", "2 Gio");
         A(64, "3 Giovanni", "3Gv.", "3Gv", "3 Gio");
         A(65, "Giuda", "Gd.", "Gd");
-        A(66, "Apocalisse", "Ap.", "Ap", "Apoc");
+        A(66, "Apocalisse", "Ap", "Apoc");
 
         // ---- Dutch ----
         A(1, "Genesis", "Gen.", "Gen");
