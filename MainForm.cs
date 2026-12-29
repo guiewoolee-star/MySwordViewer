@@ -657,6 +657,12 @@ public class MainForm : Form
                 case "newrow":
                     HandleNewRow(root);
                     break;
+                case "addcol":
+                    HandleAddCol(root);
+                    break;
+                case "addcolsave":
+                    HandleAddColSave(root);
+                    break;
                 case "insert":
                     HandleInsert(root);
                     break;
@@ -1133,6 +1139,43 @@ public class MainForm : Form
                            html = _module.NewRowHtml(table, after) });
         }
         catch (Exception ex) { _status.Text = Lang.T("s_newRowErr", ex.Message); }
+    }
+
+    private void HandleAddCol(JsonElement root)
+    {
+        if (_module == null) return;
+        var table = root.GetProperty("table").GetString() ?? "";
+        try
+        {
+            PostJson(new { action = "addcolhtml", table,
+                           html = _module.AddColumnHtml(table) });
+        }
+        catch (Exception ex) { _status.Text = Lang.T("s_colAddErr", ex.Message); }
+    }
+
+    private void HandleAddColSave(JsonElement root)
+    {
+        if (_module == null) return;
+        var table = root.GetProperty("table").GetString() ?? "";
+        var name = root.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+        var type = root.TryGetProperty("type", out var t) ? t.GetString() ?? "TEXT" : "TEXT";
+        try
+        {
+            var berr = EnsureBackup();
+            if (berr != null) { PostJson(new { action = "saveerr", msg = berr }); return; }
+            var err = _module.AddColumn(table, name, type);
+            if (err != null)
+            {
+                PostJson(new { action = "saveerr", msg = err });
+                return;
+            }
+            _status.Text = Lang.T("h_colAdded") + " " + Lang.T("s_backup", Path.GetFileName(_backupPath));
+            DispatchTable(table, 0);
+        }
+        catch (Exception ex)
+        {
+            PostJson(new { action = "saveerr", msg = ex.Message });
+        }
     }
 
     private void HandleInsert(JsonElement root)

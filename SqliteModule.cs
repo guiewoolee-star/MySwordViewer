@@ -3316,6 +3316,53 @@ public sealed class ModuleReader : IDisposable
         return sb.ToString();
     }
 
+    /// <summary>Form for adding a column (used by the Details table page).</summary>
+    public string AddColumnHtml(string table)
+    {
+        var sb = new StringBuilder();
+        sb.Append($"<div data-ctx=\"addcol\" data-table=\"{System.Net.WebUtility.HtmlEncode(table)}\">");
+        sb.Append($"<h3 style=\"margin:0 0 12px\">{System.Net.WebUtility.HtmlEncode(table)} " +
+                  "<span style=\"color:var(--muted);font-weight:normal;font-size:13px\">" + Lang.T("h_newColTitle") + "</span></h3>");
+        sb.Append("<div class=\"ef\">");
+        sb.Append($"<div class=\"efl\">{System.Net.WebUtility.HtmlEncode(Lang.T("h_colNameLabel"))}</div>");
+        sb.Append("<input id=\"colname\" type=\"text\" style=\"width:100%;padding:6px 8px\" /></div>");
+        sb.Append("<div class=\"ef\">");
+        sb.Append($"<div class=\"efl\">{System.Net.WebUtility.HtmlEncode(Lang.T("h_sqlTypeLabel"))}</div>");
+        sb.Append("<select id=\"coltype\" style=\"padding:6px 8px\">" +
+                  "<option>TEXT</option><option>INTEGER</option><option>REAL</option><option>BLOB</option></select></div>");
+        sb.Append("<div style=\"display:flex;gap:8px;justify-content:flex-end;margin-top:14px\">" +
+                  "<button id=\"cancelbtn\" class=\"ghost\">" + Lang.T("k_cancel") + "</button>" +
+                  "<button id=\"savebtn\" class=\"act\">" + Lang.T("h_save") + "</button></div></div>");
+        return sb.ToString();
+    }
+
+    /// <summary>Adds a column via ALTER TABLE. name must be a plain identifier
+    /// not already present; type is whitelisted to common SQLite types.</summary>
+    public string? AddColumn(string table, string name, string type)
+    {
+        name = (name ?? "").Trim();
+        if (name.Length == 0 || name.Length > 64 ||
+            !System.Text.RegularExpressions.Regex.IsMatch(name, @"^[\p{L}_][\p{L}\p{N}_]*$"))
+            return Lang.T("s_colNameInvalid");
+        type = (type ?? "").Trim().ToUpperInvariant();
+        if (type is not ("TEXT" or "INTEGER" or "REAL" or "BLOB" or "NUMERIC"))
+            type = "TEXT";
+        try
+        {
+            if (!HasTable(table)) return Lang.T("s_tableNotFound", table);
+            if (ColumnsOf(table).Any(c =>
+                    c.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                return Lang.T("s_colExists");
+            using var wconn = new SqliteConnection($"Data Source=\"{_path}\"");
+            wconn.Open();
+            using var cmd = wconn.CreateCommand();
+            cmd.CommandText = $"ALTER TABLE {QuoteIdent(table)} ADD COLUMN {QuoteIdent(name)} {type}";
+            cmd.ExecuteNonQuery();
+            return null;
+        }
+        catch (Exception ex) { return ex.Message; }
+    }
+
     /// <summary>Shared markup for a BLOB cell editor (file pick / clear).</summary>
     private static string BlobCellHtml(string col, long size, string name)
     {

@@ -864,6 +864,10 @@ public static class Html
                 if(nb){ e.preventDefault();
                     send({action:'newrow',table:nb.getAttribute('data-table')});
                     return; }
+                var cb=e.target.closest('.colbtn');
+                if(cb){ e.preventDefault();
+                    send({action:'addcol',table:cb.getAttribute('data-table')});
+                    return; }
                 var ib=e.target.closest('.insrowbtn');
                 if(ib){ e.preventDefault();
                     send({action:'newrow',table:ib.getAttribute('data-table'),after:parseInt(ib.getAttribute('data-after'))||0});
@@ -938,6 +942,11 @@ public static class Html
                     var _cx=_w?_w.getAttribute('data-ctx'):'';
                     if(_cx==='newrow'){
                         send({action:'insert',table:_w.getAttribute('data-table')||'',after:parseInt(_w.getAttribute('data-after'))||0,fields:fields});
+                    } else if(_cx==='addcol'){
+                        var _cn=document.getElementById('colname');
+                        var _ct=document.getElementById('coltype');
+                        send({action:'addcolsave',table:_w.getAttribute('data-table')||'',
+                              name:_cn?_cn.value:'',type:_ct?_ct.value:'TEXT'});
                     } else {
                         send({action:'save',table:editTable,rowid:editRowid,offset:curOffset,ctx:_cx,fields:fields});
                     }
@@ -947,6 +956,7 @@ public static class Html
                     var _cc=document.querySelector('#content [data-ctx]');
                     if(_cc&&_cc.getAttribute('data-ctx')==='rowedit'&&editTable){ send({action:'item',table:editTable,id:editRowid}); return; }
                     if(_cc&&_cc.getAttribute('data-ctx')==='newrow'){ if(curTable) send({action:'table',name:curTable,offset:curOffset}); return; }
+                    if(_cc&&_cc.getAttribute('data-ctx')==='addcol'){ if(curTable) send({action:'table',name:curTable,offset:curOffset}); return; }
                     if(curTable) send({action:'table',name:curTable,offset:curOffset});
                     return; }
             });
@@ -1100,6 +1110,8 @@ public static class Html
                         if(editTr) startRowEdit();
                     } else if(msg.action==='newrowhtml'){
                         setContent(msg.html);
+                    } else if(msg.action==='addcolhtml'){
+                        setContent(msg.html);
                     } else if(msg.action==='rowedithtml'){
                         editTable=msg.table||null; editRowid=msg.rowid||0;
                         setContent('<div data-ctx="rowedit">'+msg.html+'</div>');
@@ -1153,10 +1165,15 @@ public static class Html
               "style=\"font-size:12px;padding:2px 10px\" " +
               $"title=\"{WebUtility.HtmlEncode(Lang.T("h_syncTitle"))}\">{WebUtility.HtmlEncode(Lang.T("h_syncBtn"))}</button>"
             : "";
+        var isDetails = table.Equals("Details", StringComparison.OrdinalIgnoreCase);
         sb.Append($"<h3 style=\"margin-top:0\">{WebUtility.HtmlEncode(table)} " +
                   $"<span style=\"color:#888;font-weight:normal\">({Lang.T("h_rowsCount", result.Total)})</span> " +
-                  $"<button class=\"newrowbtn ghost\" data-table=\"{WebUtility.HtmlEncode(table)}\" " +
-                  $"style=\"font-size:12px;padding:2px 10px\">{WebUtility.HtmlEncode(Lang.T("h_newRow"))}</button>" + sortBtn + syncBtn + "</h3>");
+                  (isDetails
+                      ? $"<button class=\"colbtn ghost\" data-table=\"{WebUtility.HtmlEncode(table)}\" " +
+                        $"style=\"font-size:12px;padding:2px 10px\">{WebUtility.HtmlEncode(Lang.T("h_newCol"))}</button>"
+                      : $"<button class=\"newrowbtn ghost\" data-table=\"{WebUtility.HtmlEncode(table)}\" " +
+                        $"style=\"font-size:12px;padding:2px 10px\">{WebUtility.HtmlEncode(Lang.T("h_newRow"))}</button>") +
+                  sortBtn + syncBtn + "</h3>");
 
         if (result.Rows.Count == 0)
         {
