@@ -436,7 +436,7 @@ public static class Html
         {
             var ruled = GbfConverter.ApplyVerseRules(raw, m.VerseRules);
             var swapped = SwapWords(ruled, book);
-            var html = RefLinker.AutoLink(GbfConverter.Convert(swapped), book, chapter);
+            var html = RefLinker.AutoLink(GbfConverter.Convert(swapped), book, chapter, m.RefLang);
             sb.Append($"<p class=\"verse\" id=\"v{verse}\"><span class=\"vn\">{verse}</span>{html}</p>");
         }
         sb.Append("</div>");
@@ -1128,7 +1128,7 @@ public static class Html
     }
 
     public static string TablePageHtml(ModuleReader.RowResult result, string table, int offset, int pageSize,
-        bool alreadySorted = false)
+        bool alreadySorted = false, string? lang = null)
     {
         var sb = new StringBuilder();
         var hasWord = result.Columns.Any(c => c.Equals("word", StringComparison.OrdinalIgnoreCase));
@@ -1182,7 +1182,7 @@ public static class Html
                     var attrs = $" data-col=\"{WebUtility.HtmlEncode(colName)}\"";
                     if (cell == null) attrs += " data-null=\"1\"";
                     else if (cell is byte[]) attrs += " data-blob=\"1\"";
-                    sb.Append("<td").Append(attrs).Append(">").Append(CellHtml(cell, ctxBook, ctxChapter)).Append("</td>");
+                    sb.Append("<td").Append(attrs).Append(">").Append(CellHtml(cell, ctxBook, ctxChapter, lang)).Append("</td>");
                 }
                 if (canEdit)
                 {
@@ -1213,14 +1213,14 @@ public static class Html
         return sb.ToString();
     }
 
-    private static string CellHtml(object? cell, int ctxBook = 0, int ctxChapter = 0)
+    private static string CellHtml(object? cell, int ctxBook = 0, int ctxChapter = 0, string? lang = null)
     {
         if (cell == null) return "<i style=\"color:#666\">NULL</i>";
         if (cell is byte[] bytes) return $"<i>[BLOB {bytes.Length} bytes]</i>";
         var s = cell.ToString() ?? "";
         if (s.Contains('<') && s.Contains('>'))
-            return RefLinker.AutoLink(GbfConverter.FootnotesToLinks(s), ctxBook, ctxChapter); // module HTML content — render as-is
-        return RefLinker.AutoLink(WebUtility.HtmlEncode(s), ctxBook, ctxChapter);
+            return RefLinker.AutoLink(GbfConverter.FootnotesToLinks(s), ctxBook, ctxChapter, lang); // module HTML content — render as-is
+        return RefLinker.AutoLink(WebUtility.HtmlEncode(s), ctxBook, ctxChapter, lang);
     }
 
     /// <summary>Content-only page for a single dictionary row (Strong popup).</summary>

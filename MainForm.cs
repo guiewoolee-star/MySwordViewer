@@ -1336,7 +1336,7 @@ public class MainForm : Form
             var alreadySorted =
                 (lowName == "bible" && _module.IsBibleSorted()) ||
                 (lowName == "commentary" && _module.IsCommentarySorted());
-            var html = Html.TablePageHtml(result, name, offset, PageSize, alreadySorted);
+            var html = Html.TablePageHtml(result, name, offset, PageSize, alreadySorted, _module.RefLang);
             PostJson(new { action = "tablehtml", html, table = name, offset });
         }
         catch (Exception ex)

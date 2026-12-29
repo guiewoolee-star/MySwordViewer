@@ -144,6 +144,67 @@ public sealed class ModuleReader : IDisposable
 
     public bool IsBible => ModuleType == "bbl" && HasTable("Bible");
 
+    private string? _refLang;
+    private bool _refLangSensed;
+    private string? _sampleText;
+
+    /// <summary>Language code used for scripture-reference parsing
+    /// ("kor", "deu", "eng", …). From the Details Language field when
+    /// recognized, else detected from the module's text content.
+    /// "" means undetermined — the universal notation set is used.</summary>
+    public string RefLang
+    {
+        get
+        {
+            if (_refLangSensed) return _refLang ?? "";
+            _refLangSensed = true;
+            var code = RefLinker.CanonicalLang(Language);
+            if (code.Length == 0) code = RefLinker.DetectLang(SampleContentText());
+            _refLang = code;
+            return code;
+        }
+    }
+
+    /// <summary>Samples the module's main text column (up to ~120 KB) for
+    /// language detection.</summary>
+    private string SampleContentText()
+    {
+        if (_sampleText != null) return _sampleText;
+        var sb = new StringBuilder(131072);
+        var candidates = new List<(string Table, string Col)>
+        {
+            ("Bible", "Scripture"), ("journal", "content"),
+            ("commentary", "data"), ("dictionary", "data"),
+        };
+        foreach (var (table, col) in candidates)
+        {
+            if (!HasTable(table)) continue;
+            var cols = ColumnsOf(table);
+            if (!cols.Any(c => c.Name.Equals(col, StringComparison.OrdinalIgnoreCase))) continue;
+            try
+            {
+                using var cmd = _conn.CreateCommand();
+                cmd.CommandText =
+                    $"SELECT \"{col.Replace("\"", "\"\"")}\" FROM \"{table.Replace("\"", "\"\"")}\" LIMIT 300";
+                using var r = cmd.ExecuteReader();
+                while (r.Read() && sb.Length < 120000)
+                {
+                    var v = r.IsDBNull(0) ? null : r.GetValue(0);
+                    var s = v switch
+                    {
+                        byte[] b => Encoding.UTF8.GetString(b),
+                        _ => v?.ToString()
+                    };
+                    if (!string.IsNullOrEmpty(s)) sb.Append(s).Append('\n');
+                }
+            }
+            catch { /* try next candidate */ }
+            if (sb.Length > 2000) break;
+        }
+        _sampleText = sb.ToString();
+        return _sampleText;
+    }
+
     /// <summary>True for Korean-language Bible modules (kor/ko language code,
     /// or Hangul syllables in the module metadata).</summary>
     public bool IsKoreanBible
@@ -903,7 +964,7 @@ public sealed class ModuleReader : IDisposable
                         && name.Equals("title", StringComparison.OrdinalIgnoreCase)
                         && val is string ts)
                         dispVal = DedupPathLabel(ts);
-                    cellHtml = CellToHtml(dispVal, ctxBook, ctxChapter);
+                    cellHtml = CellToHtml(dispVal, ctxBook, ctxChapter, RefLang);
                     if (val != null && IsBible && table.Equals("Bible", StringComparison.OrdinalIgnoreCase)
                         && name.Equals("Scripture", StringComparison.OrdinalIgnoreCase))
                     {
@@ -957,7 +1018,7 @@ public sealed class ModuleReader : IDisposable
             if (best >= 0)
             {
                 var (cb, cc) = RowContext(names, values, table);
-                var frag = CellToHtml(values[best] is byte[] bb ? System.Text.Encoding.UTF8.GetString(bb) : values[best], cb, cc);
+                var frag = CellToHtml(values[best] is byte[] bb ? System.Text.Encoding.UTF8.GetString(bb) : values[best], cb, cc, RefLang);
                 return ResolveContentImages(frag);
             }
             return "<p style=\"color:#888\">" + Lang.T("h_noContent") + "</p>";
@@ -1015,14 +1076,14 @@ public sealed class ModuleReader : IDisposable
         _ => int.TryParse(v.ToString(), out var n) ? n : 0
     };
 
-    private static string CellToHtml(object? cell, int ctxBook = 0, int ctxChapter = 0)
+    private static string CellToHtml(object? cell, int ctxBook = 0, int ctxChapter = 0, string? lang = null)
     {
         if (cell == null) return "<i style=\"color:#666\">NULL</i>";
         if (cell is byte[] bytes) return $"<i>[BLOB {bytes.Length} bytes]</i>";
         var s = cell.ToString() ?? "";
         if (s.Contains('<') && s.Contains('>'))
-            return RefLinker.AutoLink(GbfConverter.FootnotesToLinks(s), ctxBook, ctxChapter); // module HTML content
-        return RefLinker.AutoLink(System.Net.WebUtility.HtmlEncode(s), ctxBook, ctxChapter);
+            return RefLinker.AutoLink(GbfConverter.FootnotesToLinks(s), ctxBook, ctxChapter, lang); // module HTML content
+        return RefLinker.AutoLink(System.Net.WebUtility.HtmlEncode(s), ctxBook, ctxChapter, lang);
     }
 
     // ---------------- Media blobs (image/audio/video) ----------------
@@ -2737,7 +2798,7 @@ public sealed class ModuleReader : IDisposable
     /// </summary>
     public string? InsertRefLinks() => RewriteTextCells((t, cb, cc) =>
     {
-        var n = RefLinker.InsertRefLinks(t, cb, cc);
+        var n = RefLinker.InsertRefLinks(t, cb, cc, RefLang);
         return (n, CountHrefLinks(n) - CountHrefLinks(t));
     }, IsLinkInsertColumn, useRowContext: true);
 

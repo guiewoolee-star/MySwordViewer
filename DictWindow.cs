@@ -223,7 +223,7 @@ public class DictWindow : Form
                     var name = root.GetProperty("name").GetString() ?? "";
                     var offset = root.TryGetProperty("offset", out var off) ? off.GetInt32() : 0;
                     var result = _module.ReadTable(name, offset, PageSize);
-                    var html = Html.TablePageHtml(result, name, offset, PageSize);
+                    var html = Html.TablePageHtml(result, name, offset, PageSize, lang: _module?.RefLang);
                     var json = JsonSerializer.Serialize(html);
                     _web.CoreWebView2?.ExecuteScriptAsync(
                         $"document.getElementById('content').innerHTML={json};window.scrollTo(0,0);");

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -980,34 +981,317 @@ public static class RefLinker
         }
     }
 
+    // ---------------- Language-aware notation ----------------
+
+    /// <summary>Which reference notations are enabled for a module language.</summary>
+    private sealed class LangSpec
+    {
+        public string Key = "";
+        public bool Kr = true;          // 장/章/절/節/节 chapter-verse markers
+        public string ConjPre = "";     // conjunction alternation for ,.;-prefixed items (each alt ends with \s+)
+        public string ConjSp = "";      // conjunction alternation for space-separated items
+        public string Bis = "";         // bis-range word fragment ("" disables)
+        public string Verse = "";       // verse keyword fragment ("" disables)
+        public string CommaPre = "";    // conjunction alternation before "N,M" ("" = only ;/( prefixes)
+        public bool CommaChV = true;    // bookless "ch,v" after ; or ( enabled
+    }
+
+    // Builds a case-flexible first-letter alternation for a word:
+    // "und" → "[Uu]nd", "u." → "[Uu]\.", "et" → "[Ee]t".
+    private static string WordAlt(params string[] words) =>
+        string.Join("|", words.Select(w =>
+        {
+            var e = Regex.Escape(w);
+            return w.Length > 0 && char.IsLetter(w[0])
+                ? $"[{char.ToUpperInvariant(w[0])}{char.ToLowerInvariant(w[0])}]{e[1..]}"
+                : e;
+        }));
+
+    private static LangSpec MakeSpec(string key, bool kr, string[] conjs,
+        string[] bis, string verse, string[] commaConjs, bool commaChV)
+    {
+        var all = new List<string> { "and", "or" };
+        all.AddRange(conjs);
+        return new LangSpec
+        {
+            Key = key,
+            Kr = kr,
+            ConjPre = string.Join("|", all.Select(w => WordAlt(w) + "\\s+")),
+            ConjSp = WordAlt(all.ToArray()),
+            Bis = bis.Length == 0 ? "" : WordAlt(bis),
+            Verse = verse,
+            CommaPre = commaConjs.Length == 0 ? "" : WordAlt(commaConjs),
+            CommaChV = commaChV,
+        };
+    }
+
+    // Universal = every notation enabled (default for undetected modules).
+    private static readonly LangSpec SpecUnd = MakeSpec("und", true,
+        new[] { "und", "u.", "oder", "mit" }, new[] { "bis" }, "[Vv]erses?",
+        new[] { "und", "u.", "oder" }, true);
+    private static readonly LangSpec SpecKor = MakeSpec("kor", true,
+        new[] { "과", "와" }, Array.Empty<string>(), "", Array.Empty<string>(), false);
+    private static readonly LangSpec SpecCjk = MakeSpec("cjk", true,
+        new[] { "和", "与", "と", "および" }, Array.Empty<string>(), "",
+        Array.Empty<string>(), false);
+    private static readonly LangSpec SpecDeu = MakeSpec("deu", false,
+        new[] { "und", "u.", "oder", "mit" }, new[] { "bis" }, "[Vv]ers(?:e|en)?",
+        new[] { "und", "u.", "oder", "mit" }, true);
+    private static readonly LangSpec SpecFra = MakeSpec("fra", false,
+        new[] { "et", "ou" }, Array.Empty<string>(), "[Vv]ersets?",
+        new[] { "et", "ou" }, true);
+    private static readonly LangSpec SpecSpa = MakeSpec("spa", false,
+        new[] { "y", "o", "u", "e" }, Array.Empty<string>(), "[Vv]ersos?",
+        new[] { "y", "o", "u" }, true);
+    private static readonly LangSpec SpecPor = MakeSpec("por", false,
+        new[] { "e", "ou" }, Array.Empty<string>(), "[Vv]ersos?",
+        new[] { "e", "ou" }, true);
+    private static readonly LangSpec SpecIta = MakeSpec("ita", false,
+        new[] { "e", "o", "u" }, Array.Empty<string>(), "[Vv]ersett[oi]?",
+        new[] { "e", "o" }, true);
+    private static readonly LangSpec SpecNld = MakeSpec("nld", false,
+        new[] { "en", "of" }, new[] { "tot" }, "[Vv]ers(?:en)?",
+        new[] { "en", "of" }, true);
+    private static readonly LangSpec SpecDan = MakeSpec("dan", false,
+        new[] { "og" }, new[] { "til" }, "[Vv]ers(?:et)?", new[] { "og" }, true);
+    private static readonly LangSpec SpecSwe = MakeSpec("swe", false,
+        new[] { "och" }, new[] { "till" }, "[Vv]ers(?:et)?", new[] { "och" }, true);
+    private static readonly LangSpec SpecFin = MakeSpec("fin", false,
+        new[] { "ja" }, new[] { "asti" }, "[Jj]ak(?:e|en|et)?|[Vv]ers(?:e|en)?",
+        new[] { "ja" }, true);
+    private static readonly LangSpec SpecEll = MakeSpec("ell", false,
+        new[] { "και" }, Array.Empty<string>(), "[Σσ]τίχ\\w*|[Εε]δάφι\\w*",
+        new[] { "και" }, true);
+    private static readonly LangSpec SpecEng = MakeSpec("eng", false,
+        Array.Empty<string>(), Array.Empty<string>(), "[Vv]erses?",
+        Array.Empty<string>(), true);
+
+    private static readonly Dictionary<string, LangSpec> LangSpecs = new()
+    {
+        ["kor"] = SpecKor, ["zho"] = SpecCjk, ["jpn"] = SpecCjk,
+        ["deu"] = SpecDeu, ["fra"] = SpecFra, ["spa"] = SpecSpa,
+        ["por"] = SpecPor, ["ita"] = SpecIta, ["nld"] = SpecNld,
+        ["dan"] = SpecDan, ["no"] = SpecDan, ["swe"] = SpecSwe,
+        ["fin"] = SpecFin, ["ell"] = SpecEll, ["eng"] = SpecEng,
+    };
+
+    /// <summary>Maps a module Language value ("de", "deu", "de-DE", …) to a
+    /// canonical code, or "" when unrecognized.</summary>
+    public static string CanonicalLang(string? lang)
+    {
+        var l = (lang ?? "").Trim().ToLowerInvariant();
+        var dash = l.IndexOfAny(new[] { '-', '_' });
+        if (dash > 0) l = l[..dash];
+        return l switch
+        {
+            "ko" or "kor" => "kor",
+            "en" or "eng" => "eng",
+            "de" or "ger" or "deu" => "deu",
+            "fr" or "fre" or "fra" => "fra",
+            "es" or "spa" => "spa",
+            "pt" or "por" => "por",
+            "it" or "ita" => "ita",
+            "nl" or "dut" or "nld" => "nld",
+            "da" or "dan" => "dan",
+            "no" or "nor" or "nb" or "nn" => "no",
+            "sv" or "swe" => "swe",
+            "fi" or "fin" => "fin",
+            "el" or "ell" or "gre" => "ell",
+            "zh" or "zho" or "chi" => "zho",
+            "ja" or "jpn" => "jpn",
+            _ => "",
+        };
+    }
+
+    private static LangSpec SpecFor(string? lang)
+    {
+        var c = CanonicalLang(lang);
+        return c.Length > 0 && LangSpecs.TryGetValue(c, out var s) ? s : SpecUnd;
+    }
+
+    // High-frequency function-word lists used to guess a module's language
+    // from its text when the Details table carries no usable Language code.
+    // Words that are also common English words ("is", "in", "die", "son",
+    // "do", "met"…) are deliberately excluded to avoid false positives.
+    private static readonly string[] ScoreDeu =
+    {
+        "und", "der", "das", "ist", "mit", "für", "auf", "den", "dem", "des",
+        "ein", "eine", "einen", "einem", "einer", "keinen", "keine", "nicht",
+        "auch", "bis", "im", "zu", "von", "sich", "werden", "aus", "bei",
+        "nach", "wie", "nur", "über", "noch", "schon", "sehr", "hier", "dort",
+        "wenn", "dann", "aber", "oder", "denn", "weil", "dass", "mehr", "sind",
+        "war", "hat", "haben", "sein", "ihm", "ihn", "ihr", "ihre", "mich",
+        "dich", "mir", "dir", "uns", "als", "ob", "falls", "während", "bevor",
+        "obwohl", "jedoch", "dennoch", "eigentlich", "vielleicht", "ganz",
+        "manche", "etliche", "dieser", "diese", "welcher", "welche", "jeder",
+        "jede", "alle", "nichts", "jemand", "etwas", "wo", "wann", "warum",
+        "gott", "herr", "geist",
+    };
+    private static readonly string[] ScoreFra =
+    {
+        "le", "la", "les", "des", "une", "est", "sont", "dans", "pour", "avec",
+        "pas", "sur", "nous", "vous", "être", "qui", "que", "ne", "sa", "son",
+        "ses", "au", "aux", "du", "en", "et", "il", "elle", "ce", "cette",
+        "comme", "plus", "tout", "mais", "donc", "aussi", "très", "bien",
+        "peut", "doit", "fait", "avoir", "dieu", "seigneur", "esprit", "foi",
+        "de", "que", "me", "te", "un", "ou", "où", "si", "car", "ni", "alors",
+        "ainsi", "voici", "voila", "peu", "beaucoup", "trop", "assez", "encore",
+        "deja", "toujours", "jamais", "souvent", "parfois", "ici", "cela",
+        "ceci", "ceux", "celles",
+    };
+    private static readonly string[] ScoreSpa =
+    {
+        "el", "los", "las", "del", "una", "en", "y", "o", "con", "por",
+        "para", "como", "más", "pero", "sus", "se", "lo", "su", "ya", "muy",
+        "está", "ser", "haber", "todo", "entre", "sobre", "hasta", "desde",
+        "donde", "cuando", "porque", "aunque", "mientras", "dios", "señor",
+        "espíritu", "de", "que", "mi", "me", "te", "le", "nos", "al", "este",
+        "esta", "eso", "aquel",
+    };
+    private static readonly string[] ScorePor =
+    {
+        "os", "as", "da", "um", "uma", "é", "são", "em", "e", "ou",
+        "com", "por", "para", "como", "mais", "mas", "seus", "suas", "ao",
+        "seu", "sua", "já", "muito", "está", "ser", "ter", "todo", "entre",
+        "sobre", "até", "desde", "onde", "quando", "porque", "deus", "senhor",
+        "espírito", "embora", "enquanto", "de", "que", "me", "te", "lhe", "nos",
+        "este", "esta", "isso", "aquele", "vocês",
+    };
+    private static readonly string[] ScoreIta =
+    {
+        "il", "lo", "gli", "le", "di", "del", "dello", "della", "un", "una",
+        "è", "sono", "e", "o", "con", "per", "come", "più", "piu", "ma",
+        "non", "si", "ne", "ci", "vi", "su", "suo", "sua", "già", "gia",
+        "molto", "sta", "essere", "avere", "tutto", "tra", "fino", "da",
+        "dove", "quando", "perché", "perche", "anche", "mentre", "dio",
+        "signore", "spirito", "fede", "che", "dei", "degli", "delle", "nel",
+        "nella", "nelle", "sul", "sulla", "dal", "dalla", "allo", "alla", "voi",
+        "loro", "questo", "questa", "quello", "quella", "cosa", "tutti", "tutte",
+        "appena", "ormai", "davvero", "forse", "invece", "però", "affatto",
+        "nulla", "nessuno", "nessuna", "qualcosa",
+    };
+    private static readonly string[] ScoreNld =
+    {
+        "de", "het", "een", "en", "of", "zijn", "op", "voor", "van", "aan",
+        "te", "dat", "ook", "maar", "niet", "als", "er", "om", "over", "door",
+        "naar", "bij", "uit", "tot", "worden", "heeft", "kan", "zal", "nog",
+        "al", "zeer", "hier", "daar", "wanneer", "omdat", "hoewel", "tijdens",
+        "god", "heere", "geest", "deze", "dit", "welke", "wordt", "waren",
+        "hebben", "zullen", "moeten", "kunnen", "willen", "waarom", "terwijl",
+        "doordat", "indien", "mits", "tenzij", "noch", "behalve", "binnen",
+        "buiten", "boven", "onder", "tussen", "tegen", "zonder", "sinds",
+        "vanaf", "zodat", "ondanks", "aangezien", "elders", "overal", "nergens",
+        "ergens", "altijd", "nooit", "soms", "vaak", "meestal", "bijna",
+        "nauwelijks", "nagenoeg", "voornamelijk", "hoofdzakelijk", "geheel",
+        "volledig", "tamelijk", "redelijk",
+    };
+    private static readonly string[] ScoreEll =
+    {
+        "και", "ο", "η", "το", "της", "τον", "την", "με", "για", "που",
+        "δεν", "θα", "να", "από", "σε", "ως", "ή", "αλλά", "γιατί", "πολύ",
+        "εγώ", "αυτός", "αυτή", "θεός", "κύριος", "πνεύμα",
+    };
+    private static readonly string[] ScoreEng =
+    {
+        "the", "and", "of", "to", "that", "it", "is", "was", "he", "for",
+        "on", "are", "as", "with", "his", "they", "be", "at", "this", "have",
+        "from", "or", "had", "by", "not", "what", "all", "were", "we", "when",
+        "your", "can", "said", "there", "an", "each", "which", "she", "do",
+        "how", "their", "if", "will", "up", "other", "about", "out", "many",
+        "then", "them", "these", "so", "some", "her", "would", "make", "like",
+        "him", "into", "time", "has", "look", "two", "more", "go", "see",
+        "number", "no", "way", "could", "people", "my", "than", "first",
+        "been", "who", "its", "now", "find", "long", "down", "day", "did",
+        "get", "come", "should", "because", "life", "world", "lord", "god",
+    };
+
+    /// <summary>Guesses a text's language from its content and returns a
+    /// canonical code ("kor", "deu", "fra", …), or "" when uncertain —
+    /// callers then fall back to the universal notation set.</summary>
+    public static string DetectLang(string? text)
+    {
+        if (string.IsNullOrEmpty(text) || text.Length < 60) return "";
+        var sample = text.Length > 120000 ? text[..120000] : text;
+        int hangul = 0, kana = 0, han = 0, letters = 0;
+        foreach (var c in sample)
+        {
+            if (char.IsLetter(c)) letters++;
+            if (c is >= '가' and <= '힣' or >= 'ㄱ' and <= 'ㅎ' or >= 'ㅏ' and <= 'ㅣ') hangul++;
+            else if (c is >= 'ぁ' and <= 'ゖ' or >= 'ァ' and <= 'ヺ') kana++;
+            else if (c is >= '一' and <= '鿿') han++;
+        }
+        if (letters > 0)
+        {
+            if (hangul * 100 >= letters) return "kor";
+            if (kana > 0 && (kana + han) * 20 >= letters) return "jpn";
+            if (hangul == 0 && kana == 0 && han * 20 >= letters) return "zho";
+        }
+        var low = sample.ToLowerInvariant();
+        int Score(string[] words)
+        {
+            var n = 0;
+            foreach (var w in words)
+                n += Regex.Matches(low,
+                    @"(?<!\p{L})" + Regex.Escape(w) + @"(?!\p{L})").Count;
+            return n;
+        }
+        var scores = new (string Lang, int N)[]
+        {
+            ("deu", Score(ScoreDeu)), ("fra", Score(ScoreFra)), ("spa", Score(ScoreSpa)),
+            ("por", Score(ScorePor)), ("ita", Score(ScoreIta)), ("nld", Score(ScoreNld)),
+            ("ell", Score(ScoreEll)), ("eng", Score(ScoreEng)),
+        };
+        var top = scores.OrderByDescending(s => s.N).ToArray();
+        return top[0].N >= 8 && top[0].N >= top[1].N + 3 ? top[0].Lang : "";
+    }
+
+    private static readonly ConcurrentDictionary<string, Regex> RefRxCache = new();
+    private static Regex RefRxFor(LangSpec s) =>
+        RefRxCache.GetOrAdd(s.Key, _ => new Regex(BuildRefPattern(s), RegexOptions.Compiled));
+
     // "Book ch:v", "Book ch:v-v2", "Book ch:v-ch2:v2", "Book ch:v, v2",
     // "Book ch장 v절", "Book ch章v節", German "Book ch,v"
-    private static readonly Regex RefRx = new(
-        @"(?<![\p{L}\p{N}])(?<book>" + AliasPattern + @")" +
-        @"\s*[.,]?\s*(?<ch>\d{1,3})" +
-        @"(?:(?:\s*[:：]\s*(?<v>\d{1,3})(?!\d)" +
-        @"|\s*,\s*(?<v>\d{1,3})(?!\d)(?!\s*(?:장|章))" +
-        @"(?!\s*[,、，/／;；]\s*\d{1,3}(?!\d)(?:\s*[,、，/／;；]\s*\d{1,3}(?!\d))*\s*(?:장|章))" +
-        @"|\s*\.\s*(?<v>\d{1,3})(?!\d)" +
-        @"|\s*(?:장|章)\s*(?<v>\d{1,3})(?!\d)(?:\s*(?:절|節|节))?)" +
-        @"|(?:\s*(?:장|章)(?!\s*\d))?\s*(?<chlist>(?:\s*[,、，/／;；]\s*\d{1,3}(?!\d)\s*(?:장|章)?\s*)+(?:장|章))" +
-        @"|\s*(?:장|章)(?!\s*\d))?" +
-        @"(?<tail>(?:\s*[-–—~]\s*(?:(?<ch2>\d{1,3})\s*[:：．]\s*)?(?<v2>\d{1,3})(?!\s*[:：]\s*\d{1,3})(?:\s*(?:절|節|节))?)?" +
-        // Verse-list items after , . ; or a conjunction (and/or/und/u./oder/mit).
-        // Items after ";" or a conjunction must not be "N,M" — that is a
-        // German chapter:verse ("; 12,18") handled by RelChCommaRx instead.
-        @"(?:(?:\s*[,、，.]\s*(?:[Aa]nd\s+|[Oo]r\s+|[Uu]nd\s+|[Uu]\.\s+|[Oo]der\s+|[Mm]it\s+)?)" +
-        @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)" +
-        @"(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?(?:\s*(?:절|節|节))?" +
-        @"|\s*;\s*(?:[Aa]nd\s+|[Oo]r\s+|[Uu]nd\s+|[Uu]\.\s+|[Oo]der\s+|[Mm]it\s+)?" +
-        @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!,\d{1,3}(?!\d))" +
-        @"(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?(?:\s*(?:절|節|节))?" +
-        @"|\s+(?:[Aa]nd|[Oo]r|[Uu]nd|[Uu]\.|[Oo]der|[Mm]it)\s+" +
-        @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!,\d{1,3}(?!\d))" +
-        @"(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?(?:\s*(?:절|節|节))?)*)" +
-        @"(?:\s+bis\s+(?:(?<bisCh>\d{1,3})\s*[,.:：]\s*)?(?<bisV>\d{1,3})(?!\d))?" +
-        @"(?:\s*(?:절|節|节|verses?|vv?\.))?",
-        RegexOptions.Compiled);
+    private static string BuildRefPattern(LangSpec s)
+    {
+        var conjPre = s.ConjPre;
+        var verseV = s.Verse.Length > 0
+            ? @"|\s*(?:,\s*|\s+)" + s.Verse + @"\s+(?<v>\d{1,3})(?!\d)" : "";
+        var krV = s.Kr
+            ? @"|\s*(?:장|章)\s*(?<v>\d{1,3})(?!\d)(?:\s*(?:절|節|节))?" : "";
+        var vGroup =
+            @"(?:\s*[:：]\s*(?<v>\d{1,3})(?!\d)" +
+            @"|\s*,\s*(?<v>\d{1,3})(?!\d)(?!\s*(?:장|章))" +
+            @"(?!\s*[,、，/／;；]\s*\d{1,3}(?!\d)(?:\s*[,、，/／;；]\s*\d{1,3}(?!\d))*\s*(?:장|章))" +
+            @"|\s*\.\s*(?<v>\d{1,3})(?!\d)" +
+            verseV + krV + ")";
+        var chList = s.Kr
+            ? @"|(?:\s*(?:장|章)(?!\s*\d))?\s*(?<chlist>(?:\s*[,、，/／;；]\s*\d{1,3}(?!\d)\s*(?:장|章)?\s*)+(?:장|章))"
+            : "";
+        var krChOnly = s.Kr ? @"|\s*(?:장|章)(?!\s*\d)" : "";
+        var bis = s.Bis.Length > 0
+            ? @"(?:\s+" + s.Bis + @"\s+(?:(?<bisCh>\d{1,3})\s*[,.:：]\s*)?(?<bisV>\d{1,3})(?!\d))?"
+            : "";
+        var verseMark = s.Verse.Length > 0 ? "|" + s.Verse + @"(?!\s*\d)" : "";
+        return
+            @"(?<![\p{L}\p{N}])(?<book>" + AliasPattern + @")" +
+            @"\s*[.,]?\s*(?<ch>\d{1,3})" +
+            @"(?:" + vGroup + chList + krChOnly + @")?" +
+            @"(?<tail>(?:\s*[-–—~]\s*(?:(?<ch2>\d{1,3})\s*[:：．]\s*)?(?<v2>\d{1,3})(?!\s*[:：]\s*\d{1,3})(?:\s*(?:절|節|节))?)?" +
+            // Verse-list items after , . ; or a conjunction (and/or + language words).
+            // Items after ";" or a conjunction must not be "N,M" — that is a
+            // German chapter:verse ("; 12,18") handled by RelChCommaRx instead.
+            @"(?:(?:\s*[,、，.]\s*(?:" + conjPre + @")?)" +
+            @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)" +
+            @"(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?(?:\s*(?:절|節|节))?" +
+            @"|\s*;\s*(?:" + conjPre + @")?" +
+            @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!,\d{1,3}(?!\d))" +
+            @"(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?(?:\s*(?:절|節|节))?" +
+            @"|\s+(?:" + s.ConjSp + @")\s+" +
+            @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))\d{1,3}(?!\d)(?!,\d{1,3}(?!\d))" +
+            @"(?!\s*[:：]\s*\d{1,3})(?!\s*(?:장|章))(?:\s*[-–—~]\s*\d{1,3}(?:\s*[:：]\s*\d{1,3})?)?(?:\s*(?:절|節|节))?)*)" +
+            bis +
+            @"(?:\s*(?:절|節|节|vv?\." + verseMark + @"))?";
+    }
 
     // Numeric MySword form: 43.3.16, 40.8.17-19
     private static readonly Regex NumRx = new(
@@ -1070,7 +1354,7 @@ public static class RefLinker
         "와", "과", "로", "아", "야",
     };
 
-    private static bool ChapterOnlyOk(string text, Match m, string alias)
+    private static bool ChapterOnlyOk(string text, Match m, string alias, LangSpec spec)
     {
         if (!ChapterOnlySafeAlias(alias)) return false;
         var j = m.Index + m.Length;
@@ -1085,7 +1369,7 @@ public static class RefLinker
             rest.StartsWith("or ", StringComparison.OrdinalIgnoreCase) ||
             rest.StartsWith("& ", StringComparison.Ordinal))
             return true;
-        if (c >= '가' && c <= '힣')
+        if (spec.Kr && c >= '가' && c <= '힣')
         {
             foreach (var p in KrParticles)
                 if (rest.StartsWith(p, StringComparison.Ordinal)) return true;
@@ -1096,40 +1380,65 @@ public static class RefLinker
     // Bookless chapter:verse resolved against the current book:
     // "3:16", "3：16", "3장 16절", "3章16節", "22장 8-9절" (verse ranges
     // allowed before the closing 절/節, optional range tail after).
-    private static readonly Regex RelChRx = new(
-        @"(?<![\p{L}\p{N}])(?:(?<ch>\d{1,3})\s*[:：]\s*(?<v>\d{1,3})" +
-        @"|(?<ch2>\d{1,3})\s*(?:장|章)\s*(?<v2>\d{1,3})(?:\s*[-–—~]\s*(?<vend>\d{1,3}))?\s*(?:절|節|节))" +
-        @"(?:\s*[-–—~]\s*(?<vend>\d{1,3})(?:\s*(?:절|節|节))?)?" +
-        @"(?:\s*[,;、，]\s*(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
-        @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?(?:\s*(?:절|節|节))?)*",
-        RegexOptions.Compiled);
+    private static readonly ConcurrentDictionary<string, Regex> RelChRxCache = new();
+    private static Regex RelChRxFor(LangSpec s) =>
+        RelChRxCache.GetOrAdd(s.Key, _ => new Regex(BuildRelChPattern(s), RegexOptions.Compiled));
 
-    // Verse-only references resolved against the current book+chapter:
-    // ":16", "16절", "8-9절", "V. 16", "V16".
-    private static readonly Regex RelVRx = new(
-        @"(?<![\p{L}\p{N}:：.])[:：]\s*(?<v1>\d{1,3})(?![\p{N}])" +
-        @"|(?<![\p{L}\p{N}])(?<v2>\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)(?!차)" +
-        @"|(?<![\p{L}\p{N}])[Vv]\.?\s*(?<v3>\d{1,3})(?![\p{N}])" +
-        // shared tail: "v. 12–16", "v. 11, 12", "16절, 17절", ":16-18"
-        @"(?:\s*[-–—~]\s*(?<vend>\d{1,3})(?:\s*(?:절|節|节))?" +
-        @"|\s*[,;、，]\s*(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
-        @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?(?:\s*(?:절|節|节))?)*",
-        RegexOptions.Compiled);
+    private static string BuildRelChPattern(LangSpec s)
+    {
+        var krAlt = s.Kr
+            ? @"|(?<ch2>\d{1,3})\s*(?:장|章)\s*(?<v2>\d{1,3})(?:\s*[-–—~]\s*(?<vend>\d{1,3}))?\s*(?:절|節|节)"
+            : "";
+        return
+            @"(?<![\p{L}\p{N}])(?:(?<ch>\d{1,3})\s*[:：]\s*(?<v>\d{1,3})" + krAlt + @")" +
+            @"(?:\s*[-–—~]\s*(?<vend>\d{1,3})(?:\s*(?:절|節|节))?)?" +
+            @"(?:\s*[,;、，]\s*(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
+            @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?(?:\s*(?:절|節|节))?)*";
+    }
 
-    // German bookless "ch,v" ("12,18") right after ";", "(", or a
-    // conjunction ("und", "u.", "oder"): "Spr. 26,20; 12,18" →
-    // Prov 12:18, "1. Joh. 2,3 und 3,14" → 1Jn 3:14, "Jesaja (46,9-11)".
-    // The restricted prefixes keep decimal numbers ("12,18 Euro") from
-    // being read as references.
-    private static readonly Regex RelChCommaRx = new(
-        @"(?:(?<=[;；(])\s*|(?<![\p{L}\p{N}])(?:und|u\.|oder)\s+)" +
-        @"(?<ch>\d{1,3})\s*,\s*(?<v>\d{1,3})(?!\d)" +
-        @"(?:\s*[-–—~]\s*(?<vend>\d{1,3}))?" +
-        @"(?:\s+bis\s+(?:(?<bisCh>\d{1,3})\s*[,.:：]\s*)?(?<bisV>\d{1,3})(?!\d))?" +
-        @"(?:\s*[.,、，]\s*" +
-        @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
-        @"\d{1,3}(?!\d)(?!,\d{1,3}(?!\d))(?:\s*[-–—~]\s*\d{1,3})?)*",
-        RegexOptions.Compiled);
+    private static readonly ConcurrentDictionary<string, Regex> RelVRxCache = new();
+    private static Regex RelVRxFor(LangSpec s) =>
+        RelVRxCache.GetOrAdd(s.Key, _ => new Regex(BuildRelVPattern(s), RegexOptions.Compiled));
+
+    private static string BuildRelVPattern(LangSpec s)
+    {
+        var krV2 = s.Kr
+            ? @"|(?<![\p{L}\p{N}])(?<v2>\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?\s*(?:절|節|节)(?!차)"
+            : "";
+        var verseV4 = s.Verse.Length > 0
+            ? @"|(?<![\p{L}\p{N}])" + s.Verse + @"\s*(?<v4>\d{1,3})(?!\d)"
+            : "";
+        return
+            @"(?<![\p{L}\p{N}:：.])[:：]\s*(?<v1>\d{1,3})(?![\p{N}])" + krV2 +
+            @"|(?<![\p{L}\p{N}])[Vv]\.?\s*(?<v3>\d{1,3})(?![\p{N}])" + verseV4 +
+            // shared tail: "v. 12–16", "v. 11, 12", "16절, 17절", ":16-18"
+            @"(?:\s*[-–—~]\s*(?<vend>\d{1,3})(?:\s*(?:절|節|节))?" +
+            @"|\s*[,;、，]\s*(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
+            @"\d{1,3}(?!\d)(?!\s*[:：]\s*\d{1,3})(?:\s*[-–—~]\s*\d{1,3})?(?:\s*(?:절|節|节))?)*";
+    }
+
+    private static readonly ConcurrentDictionary<string, Regex?> RelChCommaRxCache = new();
+    private static Regex? RelChCommaRxFor(LangSpec s) =>
+        RelChCommaRxCache.GetOrAdd(s.Key, _ => BuildRelChCommaPattern(s));
+
+    private static Regex? BuildRelChCommaPattern(LangSpec s)
+    {
+        if (!s.CommaChV) return null;
+        var prefixes = @"(?<=[;；(])\s*";
+        if (s.CommaPre.Length > 0)
+            prefixes += @"|(?<![\p{L}\p{N}])(?:" + s.CommaPre + @")\s+";
+        var bis = s.Bis.Length > 0
+            ? @"(?:\s+" + s.Bis + @"\s+(?:(?<bisCh>\d{1,3})\s*[,.:：]\s*)?(?<bisV>\d{1,3})(?!\d))?"
+            : "";
+        return new Regex(
+            @"(?:" + prefixes + @")" +
+            @"(?<ch>\d{1,3})\s*,\s*(?<v>\d{1,3})(?!\d)" +
+            @"(?:\s*[-–—~]\s*(?<vend>\d{1,3}))?" + bis +
+            @"(?:\s*[.,、，]\s*" +
+            @"(?!(?:\d{1,3})[.\s]*(?:" + TailBookPattern + @")(?![\p{L}\p{N}]))" +
+            @"\d{1,3}(?!\d)(?!,\d{1,3}(?!\d))(?:\s*[-–—~]\s*\d{1,3})?)*",
+            RegexOptions.Compiled);
+    }
 
     /// <summary>
     /// Scans an HTML fragment, wraps detected Bible references in
@@ -1139,37 +1448,38 @@ public static class RefLinker
     /// When ctxBook/ctxChapter are given, bookless "ch:v" and verse-only
     /// references resolve against that context.
     /// </summary>
-    public static string AutoLink(string html) => LinkHtml(html, false, 0, 0);
+    public static string AutoLink(string html) => LinkHtml(html, false, 0, 0, null);
 
     /// <summary>AutoLink with a book/chapter context for relative references.</summary>
-    public static string AutoLink(string html, int ctxBook, int ctxChapter) =>
-        LinkHtml(html, false, ctxBook, ctxChapter);
+    public static string AutoLink(string html, int ctxBook, int ctxChapter, string? lang = null) =>
+        LinkHtml(html, false, ctxBook, ctxChapter, lang);
 
     /// <summary>
     /// Like AutoLink, but emits permanent MySword links
     /// (&lt;a href='bB.C.V'&gt;) for writing back into module data.
     /// Existing links are left untouched.
     /// </summary>
-    public static string InsertRefLinks(string html) => LinkHtml(html, true, 0, 0);
+    public static string InsertRefLinks(string html) => LinkHtml(html, true, 0, 0, null);
 
     /// <summary>InsertRefLinks with a book/chapter context for relative references.</summary>
-    public static string InsertRefLinks(string html, int ctxBook, int ctxChapter) =>
-        LinkHtml(html, true, ctxBook, ctxChapter);
+    public static string InsertRefLinks(string html, int ctxBook, int ctxChapter, string? lang = null) =>
+        LinkHtml(html, true, ctxBook, ctxChapter, lang);
 
-    private static string LinkHtml(string html, bool permanent, int ctxBook, int ctxChapter)
+    private static string LinkHtml(string html, bool permanent, int ctxBook, int ctxChapter, string? lang)
     {
         if (string.IsNullOrEmpty(html) ||
             html.IndexOfAny(new[] { ':', '.', ',', '장', '章', '절', '節', '节',
                 '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' }) < 0)
             return html;
         if (!permanent) { html = NormalizeBLinks(html); html = NormalizeSLinks(html); }
+        var spec = SpecFor(lang);
         var sb = new StringBuilder(html.Length + 256);
         var i = 0; var n = html.Length;
         var inAnchor = 0; var skipTag = false;
         void EmitText(string t)
         {
             if (inAnchor > 0 || skipTag) sb.Append(t);
-            else AppendLinked(sb, t, permanent, ctxBook, ctxChapter);
+            else AppendLinked(sb, t, permanent, ctxBook, ctxChapter, spec);
         }
         while (i < n)
         {
@@ -1194,12 +1504,13 @@ public static class RefLinker
     }
 
     private static void AppendLinked(StringBuilder sb, string text, bool permanent,
-        int ctxBook, int ctxChapter)
+        int ctxBook, int ctxChapter, LangSpec spec)
     {
         if (text.Length == 0) return;
+        var refRx = RefRxFor(spec);
         var hits = new List<(int S, int E, string Disp, int Book, int Ch, int V, int ECh, int EV)>();
         var named = new List<(int S, int E, string Disp, int Book, int Ch, int V, int ECh, int EV)>();
-        foreach (Match m in RefRx.Matches(text))
+        foreach (Match m in refRx.Matches(text))
         {
             var bookName = m.Groups["book"].Value;
             if ((bookName.Equals("Esdras", StringComparison.OrdinalIgnoreCase) ||
@@ -1213,7 +1524,7 @@ public static class RefLinker
             var v = hasVerse ? int.Parse(vg.Value) : 0;
             if (book <= 0 || ch < 1 || ch > 200 || (hasVerse && (v < 1 || v > 200)))
                 continue;
-            if (!hasVerse && !ChapterOnlyOk(text, m, bookName)) continue;
+            if (!hasVerse && !ChapterOnlyOk(text, m, bookName, spec)) continue;
             var eCh = m.Groups["ch2"].Success ? int.Parse(m.Groups["ch2"].Value) : 0;
             var eV = m.Groups["v2"].Success ? int.Parse(m.Groups["v2"].Value) : 0;
             if (m.Groups["bisV"].Success)
@@ -1265,7 +1576,7 @@ public static class RefLinker
             var bn = BookNameBefore(pos);
             return bn > 0 ? (bn, ctxChapter) : (ctxBook, ctxChapter);
         }
-        foreach (Match m in RelChRx.Matches(text))
+        foreach (Match m in RelChRxFor(spec).Matches(text))
         {
             var (b, _) = CtxBefore(m.Index);
             if (b is < 1 or > 66) continue;
@@ -1279,7 +1590,9 @@ public static class RefLinker
             hits.Add((m.Index, m.Index + m.Length, m.Value, b, ch, v, 0, eV));
         }
         // German bookless "ch,v" ("; 12,18", "und 3,14", "(46,9-11)").
-        foreach (Match m in RelChCommaRx.Matches(text))
+        var relChCommaRx = RelChCommaRxFor(spec);
+        if (relChCommaRx != null)
+        foreach (Match m in relChCommaRx.Matches(text))
         {
             var (b, _) = CtxBefore(m.Index);
             if (b is < 1 or > 66) continue;
@@ -1304,12 +1617,13 @@ public static class RefLinker
         if (ctxBook is >= 1 and <= 66 || hits.Count > 0 ||
             (titleBookMatches?.Count ?? 0) > 0)
         {
-            foreach (Match m in RelVRx.Matches(text))
+            foreach (Match m in RelVRxFor(spec).Matches(text))
             {
                 var (b, c) = CtxBefore(m.Index);
                 if (b is < 1 or > 66 || c < 1) continue;
                 var vG = m.Groups["v1"].Success ? m.Groups["v1"]
-                    : m.Groups["v2"].Success ? m.Groups["v2"] : m.Groups["v3"];
+                    : m.Groups["v2"].Success ? m.Groups["v2"]
+                    : m.Groups["v3"].Success ? m.Groups["v3"] : m.Groups["v4"];
                 var v = int.Parse(vG.Value);
                 if (v < 1 || v > 200) continue;
                 if (ApocryphaNameRx.IsMatch(text[..m.Index])) continue;
@@ -1466,10 +1780,10 @@ public static class RefLinker
     /// (with verse, or a safe chapter-only form).</summary>
     private static bool TextHasScriptureRef(string text)
     {
-        foreach (Match m in RefRx.Matches(text))
+        foreach (Match m in RefRxFor(SpecUnd).Matches(text))
         {
             if (m.Groups["v"].Success ||
-                ChapterOnlyOk(text, m, m.Groups["book"].Value))
+                ChapterOnlyOk(text, m, m.Groups["book"].Value, SpecUnd))
                 return true;
         }
         return NumRx.IsMatch(text);
@@ -1532,7 +1846,7 @@ public static class RefLinker
             verse = nm.Groups[3].Success ? int.Parse(nm.Groups[3].Value) : 0;
             return book is >= 1 and <= 66 && chapter >= 1;
         }
-        var t = RefRx.Match(s);
+        var t = RefRxFor(SpecUnd).Match(s);
         if (!t.Success || t.Index != 0) return false;
         if (!OnlyPunct(s[t.Length..])) return false;
         book = LookupBook(t.Groups["book"].Value);
@@ -1568,7 +1882,7 @@ public static class RefLinker
         }
         if (s.Length > 1 && (s[0] == 'b' || s[0] == 'B') && char.IsLetter(s[1]))
             s = s[1..];
-        var t = RefRx.Match(s);
+        var t = RefRxFor(SpecUnd).Match(s);
         if (t.Success && t.Index == 0)
         {
             var b = LookupBook(t.Groups["book"].Value);
@@ -1603,7 +1917,7 @@ public static class RefLinker
         }
         if (s.Length > 1 && (s[0] == 'b' || s[0] == 'B') && char.IsLetter(s[1]))
             s = s[1..];
-        var t = RefRx.Match(s);
+        var t = RefRxFor(SpecUnd).Match(s);
         if (t.Success && t.Index == 0)
         {
             var b = LookupBook(t.Groups["book"].Value);
